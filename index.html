@@ -12,13 +12,13 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
-  --bg:#0a0f1d; --panel:rgba(14,22,40,.90); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
-  --border:rgba(148,163,184,.18); --text:#f1f5f9; --sub:#94a3b8; --accent:#38bdf8;
-  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --shadow:0 8px 22px rgba(2,6,23,.45);
+  --bg:#0a0f1d; --panel:rgba(14,22,40,.92); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
+  --border:rgba(148,163,184,.20); --text:#f1f5f9; --sub:#94a3b8; --accent:#38bdf8;
+  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --shadow:0 8px 24px rgba(2,6,23,.5);
 }
 :root[data-theme=light]{
-  --bg:#eaf0f7; --panel:rgba(255,255,255,.92); --panel-solid:#ffffff; --card:#f1f5f9; --card2:#e2e8f0;
-  --border:rgba(15,23,42,.11); --text:#0f172a; --sub:#64748b; --accent:#0284c7; --shadow:0 8px 22px rgba(15,23,42,.15);
+  --bg:#eaf0f7; --panel:rgba(255,255,255,.94); --panel-solid:#ffffff; --card:#f1f5f9; --card2:#e2e8f0;
+  --border:rgba(15,23,42,.12); --text:#0f172a; --sub:#64748b; --accent:#0284c7; --shadow:0 8px 24px rgba(15,23,42,.16);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 [hidden]{display:none!important}
@@ -26,27 +26,27 @@ html,body{margin:0;width:100%;height:100vh;height:100dvh;background:var(--bg);co
   font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
 button{font:inherit;color:inherit;cursor:pointer}
 input,select{font:inherit;color:var(--text)}
-.i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .glass{background:var(--panel);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--border);box-shadow:var(--shadow)}
 
-/* ---- 主版面：橫式左面板右地圖、直式上下不擁擠 ---- */
-.app{display:flex;flex-direction:row;width:100%;height:100%}
-.sheet{position:relative;z-index:700;flex:0 0 clamp(245px,35vw,340px);width:clamp(245px,35vw,340px);height:100%;
-  border-top:0;border-bottom:0;border-left:0;border-right:1px solid var(--border);
-  display:flex;flex-direction:column;padding:8px 9px calc(8px + env(safe-area-inset-bottom));min-width:0;transition:max-height .24s ease}
-.map-wrap{position:relative;flex:1 1 auto;height:100%;min-width:0;min-height:0}
-#map{position:absolute;inset:0;background:#0b1220}
+/* ---- 全螢幕地圖為主，面板浮動/抽屜式（預設精簡收合，不擠壓地圖） ---- */
+.app{position:relative;width:100%;height:100%}
+.map-wrap{position:absolute;inset:0;width:100%;height:100%}
+#map{position:absolute;inset:0;width:100%;height:100%;background:#0b1220}
 
-@media (orientation:portrait) and (max-width:639px){
-  .app{flex-direction:column}
-  .map-wrap{flex:1 1 52%;width:100%;height:auto;min-height:210px}
-  .sheet{flex:1 1 48%;width:100%;height:auto;max-height:60dvh;border-right:0;border-top:1px solid var(--border);border-radius:16px 16px 0 0}
-  .sheet.collapsed{flex:0 0 auto;max-height:none}
-  .sheet.collapsed .tab-body{display:none}
+.sheet{position:fixed;z-index:750;left:10px;right:10px;bottom:calc(10px + env(safe-area-inset-bottom));
+  border-radius:18px;padding:10px 12px;display:flex;flex-direction:column;max-height:66dvh;transition:all .24s ease}
+.sheet.collapsed{max-height:none}
+.sheet.collapsed .drawer-body{display:none}
+
+@media (min-width:768px){
+  .sheet{left:12px;right:auto;top:calc(12px + env(safe-area-inset-top));bottom:calc(12px + env(safe-area-inset-bottom));
+    width:330px;max-height:none}
+  .sheet.collapsed{width:auto;top:auto;bottom:calc(12px + env(safe-area-inset-bottom))}
 }
 
 .leaflet-container{font-family:inherit}
-.leaflet-control-attribution{background:var(--panel)!important;color:var(--sub)!important;font-size:8px!important;border-radius:6px 0 0 0;padding:1px 4px!important}
+.leaflet-control-attribution{background:var(--panel)!important;color:var(--sub)!important;font-size:9px!important;border-radius:6px 0 0 0;padding:1px 5px!important}
 .leaflet-control-attribution a{color:var(--sub)!important}
 .leaflet-popup-content-wrapper{background:var(--panel-solid);color:var(--text);border-radius:12px;box-shadow:var(--shadow)}
 .leaflet-popup-tip{background:var(--panel-solid)}
@@ -55,30 +55,30 @@ input,select{font:inherit;color:var(--text)}
 .leaflet-bar a{background:var(--panel-solid);color:var(--text);border-color:var(--border)}
 @media (pointer:coarse){.leaflet-control-zoom{display:none}}
 
-/* ---- 圖面頂部與浮動元件 ---- */
-.hud-top{position:absolute;z-index:600;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+/* ---- 圖面頂部與浮動按鈕 ---- */
+.hud-top{position:absolute;z-index:600;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
 .hud-top>*{pointer-events:auto}
-.pill{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border-radius:15px;font-size:11px;font-weight:600}
+.pill{display:flex;align-items:center;gap:6px;height:32px;padding:0 11px;border-radius:16px;font-size:12px;font-weight:600}
 .bars{display:flex;align-items:flex-end;gap:2px;height:12px}
 .bars i{width:3px;border-radius:1.5px;background:rgba(148,163,184,.35)}
 .bars i:nth-child(1){height:4px}.bars i:nth-child(2){height:6.5px}.bars i:nth-child(3){height:9px}.bars i:nth-child(4){height:12px}
 .bars i.on{background:var(--ok)}
 .pill[data-q="2"] .bars i.on{background:var(--warn)}
 .pill[data-q="1"] .bars i.on{background:var(--bad)}
-.fabs{display:flex;flex-direction:column;gap:6px}
-.fab{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--border);color:var(--text);padding:0}
+.fabs{display:flex;flex-direction:column;gap:8px}
+.fab{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--border);color:var(--text);padding:0}
 .fab.active{color:var(--accent);border-color:var(--accent)}
 .fab:active{transform:scale(.93)}
-.layer-pop{position:absolute;right:40px;top:0;display:flex;flex-direction:column;gap:3px;padding:5px;border-radius:12px;min-width:88px}
-.layer-pop button{border:0;background:none;text-align:left;padding:6px 8px;border-radius:8px;font-size:12px}
+.layer-pop{position:absolute;right:44px;top:0;display:flex;flex-direction:column;gap:3px;padding:6px;border-radius:12px;min-width:94px}
+.layer-pop button{border:0;background:none;text-align:left;padding:6px 10px;border-radius:8px;font-size:12px}
 .layer-pop button.on{background:rgba(56,189,248,.15);color:var(--accent);font-weight:700}
 .fabwrap{position:relative}
 
-.hud-stack{position:absolute;z-index:590;left:8px;right:48px;top:calc(44px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.hud-stack{position:absolute;z-index:590;left:10px;right:56px;top:calc(48px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;pointer-events:none}
 .hud-stack>*{pointer-events:auto}
-.chips{display:flex;gap:5px;overflow-x:auto;scrollbar-width:none}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
-.chip{flex:none;display:flex;align-items:center;gap:5px;padding:3px 9px 3px 3px;border-radius:99px;font-size:11px;font-weight:600;border:1px solid var(--border)}
+.chip{flex:none;display:flex;align-items:center;gap:5px;padding:3px 10px 3px 3px;border-radius:99px;font-size:11.5px;font-weight:600;border:1px solid var(--border)}
 .chip .av{width:20px;height:20px;font-size:10px}
 .chip.muted{opacity:.45}
 .chip small{color:var(--sub);font-weight:500}
@@ -86,12 +86,12 @@ input,select{font:inherit;color:var(--text)}
 .av.off{filter:grayscale(.8);opacity:.7}
 
 /* ---- 導航指引條 ---- */
-.nav-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:13px;
+.nav-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;border-radius:13px;
   background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(3,105,161,.94));color:#fff;border:1px solid rgba(125,211,252,.45);box-shadow:var(--shadow)}
 .nav-maneuver{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
 .nav-main{flex:1;min-width:0}
 .nav-main b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.nav-main small{display:block;font-size:10.5px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-main small{display:block;font-size:11px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- 測速提醒橫幅 ---- */
 .alert{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:14px;border:1px solid rgba(251,191,36,.55);
@@ -110,13 +110,18 @@ input,select{font:inherit;color:var(--text)}
 .limit{flex:none;width:38px;height:38px;border-radius:50%;background:#fff;border:4px solid #e11d48;color:#111;font-weight:800;font-size:14px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .limit.none{border-color:#94a3b8;color:#64748b;font-size:11px}
 
-/* ---- 速度儀表 ---- */
-.speedo{position:absolute;z-index:560;left:8px;bottom:calc(10px + env(safe-area-inset-bottom));width:92px;height:92px;border-radius:50%;display:grid;place-items:center}
+/* ---- 速度儀表（收合面板時置於左下角，展開時自動上移避免重疊） ---- */
+.speedo{position:fixed;z-index:680;left:12px;bottom:calc(74px + env(safe-area-inset-bottom));width:88px;height:88px;border-radius:50%;display:grid;place-items:center;transition:bottom .24s ease}
+.sheet:not(.collapsed) ~ .map-wrap .speedo{bottom:calc(390px + env(safe-area-inset-bottom))}
+@media (min-width:768px){
+  .speedo{left:auto;right:16px;bottom:calc(18px + env(safe-area-inset-bottom))}
+  .sheet:not(.collapsed) ~ .map-wrap .speedo{bottom:calc(18px + env(safe-area-inset-bottom))}
+}
 .speedo svg{position:absolute;inset:5px;width:calc(100% - 10px);height:calc(100% - 10px)}
 .speedo .trk{fill:none;stroke:var(--border);stroke-width:7;stroke-linecap:round;stroke-dasharray:235.6 314.2}
 .speedo .val{fill:none;stroke:var(--ok);stroke-width:7;stroke-linecap:round;transition:stroke-dasharray .45s,stroke .3s}
 .speedo .num{text-align:center;line-height:1;margin-top:-4px}
-.speedo .num b{display:block;font-size:26px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.speedo .num b{display:block;font-size:25px;font-weight:800;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .speedo .num small{font-size:9.5px;color:var(--sub);font-weight:600}
 .speedo .hd{position:absolute;bottom:7px;left:0;right:0;text-align:center;font-size:9.5px;color:var(--sub);font-weight:600}
 .speedo .sp-limit{position:absolute;top:-5px;right:-5px;width:32px;height:32px;border-radius:50%;background:#fff;border:4px solid #e11d48;color:#111;font-weight:800;font-size:12px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
@@ -135,67 +140,67 @@ input,select{font:inherit;color:var(--text)}
 .fam-icon .av{width:30px;height:30px;font-size:13px;margin:0}
 .fam-icon .lbl{position:absolute;left:50%;top:33px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--panel-solid);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.3);border:1px solid var(--border)}
 
-/* ---- 面板內容 ---- */
-.top-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
-.acct-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+/* ---- 面板列與抽屜內容 ---- */
+.dock-bar{display:flex;align-items:center;gap:6px}
+.acct-badge{display:flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:5px 9px;border-radius:999px;background:var(--card);border:1px solid var(--border);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:130px}
 .acct-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
 .acct-dot.ok{background:var(--ok)}
-.actions{display:flex;gap:6px}
 .btn-main{flex:1;height:38px;border:0;border-radius:12px;color:#fff;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
   background:linear-gradient(135deg,#2563eb,#0ea5e9);box-shadow:0 6px 16px rgba(37,99,235,.35)}
 .btn-main.stop{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 6px 16px rgba(220,38,38,.35)}
 .btn-main:active{transform:scale(.985)}
 .btn-ico{width:38px;height:38px;border-radius:12px;border:1px solid var(--border);background:var(--card);display:grid;place-items:center;padding:0}
 .btn-ico.active{color:var(--warn);border-color:var(--warn)}
-.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;margin-top:7px}
-.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 0 4px;border:0;background:none;color:var(--sub);font-size:10px;font-weight:600;border-radius:10px;position:relative}
-.tab.on{color:var(--accent);background:rgba(56,189,248,.12)}
-.tab .badge{position:absolute;top:2px;right:14%;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px}
-.tab-body{flex:1;min-height:0;overflow-y:auto;margin-top:7px;padding-right:1px;-webkit-overflow-scrolling:touch}
 
-.pane{display:flex;flex-direction:column;gap:7px}
-.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:5px}
-.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:6px 3px;text-align:center}
-.metric b{display:block;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
-.metric span{font-size:10px;color:var(--sub)}
-.row{display:flex;flex-wrap:wrap;gap:5px}
-.row>*{min-width:0;flex:1 1 86px}
-input[type=text],input[type=number],input[type=url],input[type=email],input:not([type]),select{width:100%;padding:7px 9px;font-size:12.5px;border-radius:10px;border:1px solid var(--border);background:var(--card);outline:none}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:8px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0 5px;border:0;background:none;color:var(--sub);font-size:10.5px;font-weight:600;border-radius:10px;position:relative}
+.tab.on{color:var(--accent);background:rgba(56,189,248,.14)}
+.tab .badge{position:absolute;top:2px;right:14%;min-width:14px;height:14px;border-radius:7px;background:var(--bad);color:#fff;font-size:9px;display:grid;place-items:center;padding:0 3px}
+.tab-body{flex:1;min-height:0;overflow-y:auto;margin-top:8px;padding-right:1px;-webkit-overflow-scrolling:touch}
+
+.pane{display:flex;flex-direction:column;gap:8px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:10px;padding:7px 4px;text-align:center}
+.metric b{display:block;font-size:14.5px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.metric span{font-size:10.5px;color:var(--sub)}
+.row{display:flex;flex-wrap:wrap;gap:6px}
+.row>*{min-width:0;flex:1 1 92px}
+input[type=text],input[type=number],input[type=url],input[type=email],input:not([type]),select{width:100%;padding:8px 10px;font-size:13px;border-radius:10px;border:1px solid var(--border);background:var(--card);outline:none}
 input:focus,select:focus{border-color:var(--accent)}
 input:disabled,select:disabled{opacity:.55}
-.status{text-align:center;font-size:11px;color:var(--sub);min-height:15px;line-height:1.35}
-.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:9px}
-.btn-row{display:flex;flex-wrap:wrap;gap:5px}
-.btn{border:1px solid var(--border);background:var(--card2);padding:6px 9px;border-radius:9px;font-size:11.5px;font-weight:600}
+.status{text-align:center;font-size:11.5px;color:var(--sub);min-height:16px;line-height:1.35}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:10px}
+.btn-row{display:flex;flex-wrap:wrap;gap:6px}
+.btn{border:1px solid var(--border);background:var(--card2);padding:6px 10px;border-radius:9px;font-size:12px;font-weight:600}
 .btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
 .btn.danger{color:var(--bad)}
 .btn:active{transform:scale(.96)}
 .hint{font-size:11px;color:var(--sub);line-height:1.5}
 .hint a{color:var(--accent)}
 .step-list{margin-top:6px;display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto}
-.step-item{font-size:10.5px;padding:5px 7px;border-radius:8px;background:var(--bg);border:1px solid var(--border);line-height:1.35}
+.step-item{font-size:11px;padding:5px 8px;border-radius:8px;background:var(--bg);border:1px solid var(--border);line-height:1.35}
 .step-item b{color:var(--accent)}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 1px;border-bottom:1px solid var(--border)}
 .set-row:last-child{border-bottom:0}
 .set-row b{display:block;font-size:12px;font-weight:600}
-.set-row small{display:block;font-size:10px;color:var(--sub);margin-top:1px;line-height:1.3}
-.sw{position:relative;width:38px;height:22px;flex:none}
+.set-row small{display:block;font-size:10.5px;color:var(--sub);margin-top:1px;line-height:1.3}
+.sw{position:relative;width:40px;height:22px;flex:none}
 .sw input{position:absolute;inset:0;opacity:0;margin:0;z-index:1;cursor:pointer}
 .sw i{position:absolute;inset:0;border-radius:99px;background:rgba(148,163,184,.38);transition:.2s}
 .sw i::after{content:"";position:absolute;top:2.5px;left:2.5px;width:17px;height:17px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
 .sw input:checked+i{background:var(--accent)}
-.sw input:checked+i::after{transform:translateX(16px)}
+.sw input:checked+i::after{transform:translateX(18px)}
 .seg{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:9px;padding:1.5px;flex:none}
-.seg button{border:0;background:none;padding:4px 6px;border-radius:7px;font-size:10.5px;font-weight:600;color:var(--sub)}
+.seg button{border:0;background:none;padding:4px 7px;border-radius:7px;font-size:10.5px;font-weight:600;color:var(--sub)}
 .seg button.on{background:var(--accent);color:#06121f}
 .sec-t{font-size:11px;font-weight:700;color:var(--sub);letter-spacing:.03em;margin:2px 2px 0}
 .cam-count{display:flex;align-items:baseline;gap:6px;margin-bottom:6px}
 .cam-count b{font-size:18px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
-.near-item,.fcard{display:flex;align-items:center;gap:8px;padding:7px 8px;border-radius:11px;background:var(--card);border:1px solid var(--border);cursor:pointer}
+.near-item,.fcard{display:flex;align-items:center;gap:8px;padding:7px 9px;border-radius:11px;background:var(--card);border:1px solid var(--border);cursor:pointer}
 .near-item .lim{width:26px;height:26px;border-radius:50%;background:#fff;border:3px solid #e11d48;color:#111;font-size:10px;font-weight:800;display:grid;place-items:center;flex:none}
 .near-item .lim.none{border-color:#94a3b8;color:#64748b}
 .near-item .t,.fcard .t{flex:1;min-width:0;font-size:12px;font-weight:600}
-.near-item .t small,.fcard .t small{display:block;font-weight:400;color:var(--sub);font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.near-item .t small,.fcard .t small{display:block;font-weight:400;color:var(--sub);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .near-item .d{font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);font-size:11.5px}
 .fcard .av{width:30px;height:30px;font-size:13px;flex:none}
 .fcard .eye{border:0;background:none;color:var(--sub);padding:4px}
@@ -203,13 +208,13 @@ input:disabled,select:disabled{opacity:.55}
 .empty{text-align:center;color:var(--sub);font-size:11.5px;padding:12px 6px;line-height:1.55}
 
 /* ---- 聊天室樣式 ---- */
-.chat-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding:7px;border-radius:10px;background:var(--bg);border:1px solid var(--border)}
-.chat-msg{padding:6px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);font-size:11.5px;line-height:1.4}
+.chat-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding:8px;border-radius:10px;background:var(--bg);border:1px solid var(--border)}
+.chat-msg{padding:6px 10px;border-radius:10px;background:var(--card2);border:1px solid var(--border);font-size:12px;line-height:1.45}
 .chat-msg.me{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.38);align-self:flex-end;max-width:92%}
 .chat-meta{font-size:10px;color:var(--sub);margin-bottom:2px}
-.chat-pin{margin-top:4px;padding:3px 7px;border-radius:7px;border:1px solid var(--border);background:var(--card);font-size:10.5px;font-weight:600}
+.chat-pin{margin-top:4px;padding:3px 8px;border-radius:7px;border:1px solid var(--border);background:var(--card);font-size:10.5px;font-weight:600}
 
-.toast{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:800;max-width:85%;padding:7px 13px;border-radius:12px;font-size:11.5px;font-weight:600;text-align:center;
+.toast{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:900;max-width:86%;padding:7px 14px;border-radius:12px;font-size:12px;font-weight:600;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .25s;background:var(--panel-solid);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
 .toast.show{opacity:1}
 .modal{position:fixed;inset:0;z-index:2000;background:rgba(2,6,23,.55);display:grid;place-items:center;padding:14px}
@@ -222,170 +227,7 @@ input:disabled,select:disabled{opacity:.55}
 </head>
 <body>
 <div class="app" id="mainApp">
-  <!-- 面板：功能操作 -->
-  <aside class="sheet glass" id="sheet">
-    <div class="top-strip">
-      <div class="acct-badge" id="acctBadge">
-        <span class="acct-dot" id="acctDot"></span>
-        <span id="acctText">未登入 Gmail</span>
-      </div>
-      <button class="btn" id="btnCollapse" type="button">收合</button>
-    </div>
-
-    <div class="actions">
-      <button class="btn-main" id="btn" type="button"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
-      <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）" type="button">
-        <svg class="i g-off" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg>
-        <svg class="i g-on" viewBox="0 0 24 24" hidden><path d="M3 3l18 18"/><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 7.5A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
-      </button>
-    </div>
-
-    <nav class="tabs" id="tabs">
-      <button class="tab on" data-tab="track" type="button"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
-      <button class="tab" data-tab="nav" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
-      <button class="tab" data-tab="chat" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>聊天<span class="badge" id="chatBadge" hidden>0</span></button>
-      <button class="tab" data-tab="family" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>好友<span class="badge" id="famBadge" hidden>0</span></button>
-      <button class="tab" data-tab="set" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
-    </nav>
-
-    <div class="tab-body" id="tabBody">
-      <!-- 1. 定位 -->
-      <section class="pane" id="pane-track">
-        <div class="grid3">
-          <div class="metric"><b id="mDist">0.00</b><span>里程 km</span></div>
-          <div class="metric"><b id="mTime">00:00</b><span>時間</span></div>
-          <div class="metric"><b id="mAvg">0</b><span>均速 km/h</span></div>
-          <div class="metric"><b id="mMax">0</b><span>最高 km/h</span></div>
-          <div class="metric"><b id="mAcc">--</b><span>精度 m</span></div>
-          <div class="metric"><b id="mAlt">--</b><span>海拔 m</span></div>
-        </div>
-        <div class="row">
-          <input id="name" placeholder="你的名字" maxlength="15">
-          <input id="room" placeholder="房間代碼" maxlength="20">
-          <select id="interval">
-            <option value="2">每 2 秒</option><option value="5" selected>每 5 秒</option><option value="15">每 15 秒</option><option value="30">每 30 秒</option><option value="60">每 60 秒</option>
-          </select>
-        </div>
-        <div class="status" id="status">準備就緒（同房間代碼可互看）</div>
-      </section>
-
-      <!-- 2. 導航 -->
-      <section class="pane" id="pane-nav" hidden>
-        <div class="card">
-          <div class="row" style="margin-bottom:6px">
-            <input id="destName" placeholder="輸入地點名稱或地址" maxlength="50">
-            <button class="btn" id="btnSearchPlace" type="button">搜尋</button>
-          </div>
-          <div class="row" style="margin-bottom:7px">
-            <input id="destCoords" placeholder="緯度,經度（如 24.957,121.225）">
-          </div>
-          <div class="btn-row">
-            <button class="btn primary" id="btnStartNav" type="button">開始路線導航</button>
-            <button class="btn" id="btnPickDest" type="button">地圖點選</button>
-            <button class="btn" id="btnNavToFriend" type="button">導航到好友</button>
-            <button class="btn" id="btnOpenGmap" type="button">Google 導航</button>
-            <button class="btn danger" id="btnClearNav" type="button">清除</button>
-          </div>
-          <div class="hint" id="navInfo" style="margin-top:7px">可輸入地名搜尋、點選地圖，或按「開始路線導航」規劃道路路線。</div>
-          <div class="step-list" id="navSteps" hidden></div>
-        </div>
-      </section>
-
-      <!-- 3. 聊天室 -->
-      <section class="pane" id="pane-chat" hidden>
-        <div class="card">
-          <div class="chat-list" id="chatList"></div>
-          <div class="row" style="margin-top:7px">
-            <input id="chatInput" placeholder="輸入訊息…" maxlength="200">
-            <button class="btn primary" id="btnSendChat" type="button">發送</button>
-          </div>
-          <div class="btn-row" style="margin-top:6px">
-            <button class="btn" id="btnSendLocChat" type="button">📍 傳送座標</button>
-            <button class="btn danger" id="btnClearChat" type="button">清空訊息</button>
-          </div>
-        </div>
-      </section>
-
-      <!-- 4. 好友 + 測速 -->
-      <section class="pane" id="pane-family" hidden>
-        <div id="famList"></div>
-        <div class="btn-row">
-          <button class="btn" id="btnFitAll" type="button">看全部人</button>
-          <button class="btn primary" id="btnCopyLineInvite" type="button">複製 LINE 邀請</button>
-        </div>
-        <div class="sec-t">測速照相管理</div>
-        <div class="card">
-          <div class="cam-count"><b id="camCount">0</b><span>個測速點</span><span class="hint" id="camSrc"></span></div>
-          <div class="btn-row">
-            <button class="btn primary" id="btnImport" type="button">匯入檔案</button>
-            <button class="btn" id="btnUrl" type="button">網址載入</button>
-            <button class="btn" id="btnMark" type="button">標記目前</button>
-            <button class="btn" id="btnPick" type="button">地圖新增</button>
-            <button class="btn" id="btnExport" type="button">匯出</button>
-            <button class="btn danger" id="btnClearCam" type="button">清除</button>
-          </div>
-          <input type="file" id="fileCam" hidden accept=".csv,.json,.geojson,.txt,text/csv,application/json">
-          <div class="row" id="urlRow" hidden style="margin-top:7px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo" type="button">載入</button></div>
-          <div class="hint" id="camHelp" style="margin-top:7px"></div>
-        </div>
-        <div class="sec-t">離我最近的測速點</div>
-        <div id="camNear"></div>
-      </section>
-
-      <!-- 5. Gmail 登入、各權限與系統設定 -->
-      <section class="pane" id="pane-set" hidden>
-        <div class="card">
-          <div class="sec-t" style="margin:0 0 5px">Gmail 登入</div>
-          <div class="row" style="margin-bottom:6px">
-            <input id="gmailInput" type="email" placeholder="yourname@gmail.com">
-            <button class="btn primary" id="btnGmailLogin" type="button">Gmail 登入</button>
-          </div>
-          <div id="gsiBtnArea" style="margin-bottom:6px"></div>
-          <div class="btn-row">
-            <button class="btn danger" id="btnGmailLogout" type="button">登出</button>
-          </div>
-          <div class="hint" style="margin-top:5px">填入 <code>GOOGLE_CLIENT_ID</code> 可啟用 Google 官方驗證彈窗。</div>
-        </div>
-
-        <div class="card">
-          <div class="sec-t" style="margin:0 0 2px">各權限設定</div>
-          <div class="set-row"><div><b>分享我的即時位置</b><small>關閉等同隱身不上傳</small></div><label class="sw"><input type="checkbox" data-key="permShareLoc"><i></i></label></div>
-          <div class="set-row"><div><b>分享我的行駛軌跡</b><small>顯示移動軌跡線</small></div><label class="sw"><input type="checkbox" data-key="permShareTrail"><i></i></label></div>
-          <div class="set-row"><div><b>聊天室互動權限</b><small>允許收發聊天訊息</small></div><label class="sw"><input type="checkbox" data-key="permChat"><i></i></label></div>
-          <div class="set-row"><div><b>允許清除房間軌跡</b><small>關閉時禁止清除雲端軌跡</small></div><label class="sw"><input type="checkbox" data-key="permClearCloud"><i></i></label></div>
-          <div id="memberPermBox" style="margin-top:4px"></div>
-        </div>
-
-        <div class="card">
-          <div class="sec-t" style="margin:0 0 2px">測速提醒設定</div>
-          <div class="set-row"><div><b>測速照相提醒</b></div><label class="sw"><input type="checkbox" data-key="camOn"><i></i></label></div>
-          <div class="set-row"><div><b>語音播報</b></div><label class="sw"><input type="checkbox" data-key="camVoice"><i></i></label></div>
-          <div class="set-row"><div><b>嗶聲（越近越急促）</b></div><label class="sw"><input type="checkbox" data-key="camBeep"><i></i></label></div>
-          <div class="set-row"><div><b>震動</b></div><label class="sw"><input type="checkbox" data-key="camVibrate"><i></i></label></div>
-          <div class="set-row"><div><b>提醒距離</b></div><div class="seg" data-key="camDist"><button data-v="auto">自動</button><button data-v="300">300</button><button data-v="500">500</button><button data-v="1000">1000</button></div></div>
-          <div class="set-row"><div><b>超速容許值</b></div><div class="seg" data-key="camTol"><button data-v="0">0</button><button data-v="5">+5</button><button data-v="10">+10</button></div></div>
-          <div class="set-row"><div><b>依方向過濾</b></div><label class="sw"><input type="checkbox" data-key="camDirFilter"><i></i></label></div>
-          <div class="set-row"><div><b>地圖顯示測速點</b></div><label class="sw"><input type="checkbox" data-key="camShow"><i></i></label></div>
-          <div class="btn-row" style="margin-top:6px"><button class="btn" id="btnTest" type="button">測試提醒</button></div>
-        </div>
-
-        <div class="card">
-          <div class="sec-t" style="margin:0 0 2px">地圖與 GPS 設定</div>
-          <div class="set-row"><div><b>主題</b></div><div class="seg" data-key="theme"><button data-v="auto">自動</button><button data-v="dark">深色</button><button data-v="light">淺色</button></div></div>
-          <div class="set-row"><div><b>GPS 平滑濾波</b></div><label class="sw"><input type="checkbox" data-key="smooth"><i></i></label></div>
-          <div class="set-row"><div><b>精度過濾</b></div><div class="seg" data-key="accLimit"><button data-v="0">關</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="100">100</button></div></div>
-          <div class="set-row"><div><b>依車速自動縮放</b></div><label class="sw"><input type="checkbox" data-key="autoZoom"><i></i></label></div>
-          <div class="set-row"><div><b>螢幕恆亮</b></div><label class="sw"><input type="checkbox" data-key="keepAwake"><i></i></label></div>
-          <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
-        </div>
-
-        <div class="btn-row"><button class="btn" id="btnCSV" type="button">匯出 CSV</button><button class="btn danger" id="btnClearCloud" type="button">清除雲端軌跡</button></div>
-        <div class="hint">地圖 © OpenStreetMap © Esri・路線 © OSRM。測速點僅供參考。</div>
-      </section>
-    </div>
-  </aside>
-
-  <!-- 地圖畫面 -->
+  <!-- 全螢幕地圖畫面 -->
   <main class="map-wrap" id="mapWrap">
     <div id="map"></div>
 
@@ -395,6 +237,7 @@ input:disabled,select:disabled{opacity:.55}
         <span id="sigTxt">GPS 未啟動</span>
       </div>
       <div class="fabs">
+        <button class="fab glass" id="fabFullscreen" title="切換瀏覽器全螢幕" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3M3 16v3a2 2 0 0 0 2 2h3m13-5v3a2 2 0 0 1-2 2h-3"/></svg></button>
         <button class="fab glass active" id="fabFollow" title="跟隨我的位置" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         <div class="fabwrap">
           <button class="fab glass" id="fabLayer" title="地圖樣式" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
@@ -440,10 +283,167 @@ input:disabled,select:disabled{opacity:.55}
       <div class="hd" id="spHead">— —</div>
       <div class="sp-limit" id="spLimit" hidden>--</div>
     </div>
-
-    <div class="toast" id="toast"></div>
   </main>
+
+  <!-- 浮動抽屜面板（預設收合，不遮擋全螢幕地圖） -->
+  <aside class="sheet glass collapsed" id="sheet">
+    <div class="dock-bar">
+      <div class="acct-badge" id="acctBadge">
+        <span class="acct-dot" id="acctDot"></span>
+        <span id="acctText">未登入 Gmail</span>
+      </div>
+      <button class="btn-main" id="btn" type="button"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
+      <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）" type="button">
+        <svg class="i g-off" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="i g-on" viewBox="0 0 24 24" hidden><path d="M3 3l18 18"/><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 7.5A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
+      </button>
+      <button class="btn primary" id="btnDrawer" type="button">展開面板</button>
+    </div>
+
+    <div class="drawer-body">
+      <nav class="tabs" id="tabs">
+        <button class="tab on" data-tab="track" type="button"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
+        <button class="tab" data-tab="nav" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
+        <button class="tab" data-tab="chat" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>聊天<span class="badge" id="chatBadge" hidden>0</span></button>
+        <button class="tab" data-tab="family" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>好友<span class="badge" id="famBadge" hidden>0</span></button>
+        <button class="tab" data-tab="set" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
+      </nav>
+
+      <div class="tab-body" id="tabBody">
+        <section class="pane" id="pane-track">
+          <div class="grid3">
+            <div class="metric"><b id="mDist">0.00</b><span>里程 km</span></div>
+            <div class="metric"><b id="mTime">00:00</b><span>時間</span></div>
+            <div class="metric"><b id="mAvg">0</b><span>均速 km/h</span></div>
+            <div class="metric"><b id="mMax">0</b><span>最高 km/h</span></div>
+            <div class="metric"><b id="mAcc">--</b><span>精度 m</span></div>
+            <div class="metric"><b id="mAlt">--</b><span>海拔 m</span></div>
+          </div>
+          <div class="row">
+            <input id="name" placeholder="你的名字" maxlength="15">
+            <input id="room" placeholder="房間代碼" maxlength="20">
+            <select id="interval">
+              <option value="2">每 2 秒</option><option value="5" selected>每 5 秒</option><option value="15">每 15 秒</option><option value="30">每 30 秒</option><option value="60">每 60 秒</option>
+            </select>
+          </div>
+          <div class="status" id="status">準備就緒（同房間代碼可互看）</div>
+        </section>
+
+        <section class="pane" id="pane-nav" hidden>
+          <div class="card">
+            <div class="row" style="margin-bottom:6px">
+              <input id="destName" placeholder="輸入地點名稱或地址" maxlength="50">
+              <button class="btn" id="btnSearchPlace" type="button">搜尋</button>
+            </div>
+            <div class="row" style="margin-bottom:7px">
+              <input id="destCoords" placeholder="緯度,經度（如 24.957,121.225）">
+            </div>
+            <div class="btn-row">
+              <button class="btn primary" id="btnStartNav" type="button">開始路線導航</button>
+              <button class="btn" id="btnPickDest" type="button">地圖點選</button>
+              <button class="btn" id="btnNavToFriend" type="button">導航到好友</button>
+              <button class="btn" id="btnOpenGmap" type="button">Google 導航</button>
+              <button class="btn danger" id="btnClearNav" type="button">清除</button>
+            </div>
+            <div class="hint" id="navInfo" style="margin-top:7px">可輸入地名搜尋、點選地圖，或按「開始路線導航」規劃道路路線。</div>
+            <div class="step-list" id="navSteps" hidden></div>
+          </div>
+        </section>
+
+        <section class="pane" id="pane-chat" hidden>
+          <div class="card">
+            <div class="chat-list" id="chatList"></div>
+            <div class="row" style="margin-top:7px">
+              <input id="chatInput" placeholder="輸入訊息…" maxlength="200">
+              <button class="btn primary" id="btnSendChat" type="button">發送</button>
+            </div>
+            <div class="btn-row" style="margin-top:6px">
+              <button class="btn" id="btnSendLocChat" type="button">📍 傳送座標</button>
+              <button class="btn danger" id="btnClearChat" type="button">清空訊息</button>
+            </div>
+          </div>
+        </section>
+
+        <section class="pane" id="pane-family" hidden>
+          <div id="famList"></div>
+          <div class="btn-row">
+            <button class="btn" id="btnFitAll" type="button">看全部人</button>
+            <button class="btn primary" id="btnCopyLineInvite" type="button">複製 LINE 邀請</button>
+          </div>
+          <div class="sec-t">測速照相管理</div>
+          <div class="card">
+            <div class="cam-count"><b id="camCount">0</b><span>個測速點</span><span class="hint" id="camSrc"></span></div>
+            <div class="btn-row">
+              <button class="btn primary" id="btnImport" type="button">匯入檔案</button>
+              <button class="btn" id="btnUrl" type="button">網址載入</button>
+              <button class="btn" id="btnMark" type="button">標記目前</button>
+              <button class="btn" id="btnPick" type="button">地圖新增</button>
+              <button class="btn" id="btnExport" type="button">匯出</button>
+              <button class="btn danger" id="btnClearCam" type="button">清除</button>
+            </div>
+            <input type="file" id="fileCam" hidden accept=".csv,.json,.geojson,.txt,text/csv,application/json">
+            <div class="row" id="urlRow" hidden style="margin-top:7px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo" type="button">載入</button></div>
+            <div class="hint" id="camHelp" style="margin-top:7px"></div>
+          </div>
+          <div class="sec-t">離我最近的測速點</div>
+          <div id="camNear"></div>
+        </section>
+
+        <section class="pane" id="pane-set" hidden>
+          <div class="card">
+            <div class="sec-t" style="margin:0 0 5px">Gmail 登入</div>
+            <div class="row" style="margin-bottom:6px">
+              <input id="gmailInput" type="email" placeholder="yourname@gmail.com">
+              <button class="btn primary" id="btnGmailLogin" type="button">Gmail 登入</button>
+            </div>
+            <div id="gsiBtnArea" style="margin-bottom:6px"></div>
+            <div class="btn-row">
+              <button class="btn danger" id="btnGmailLogout" type="button">登出</button>
+            </div>
+            <div class="hint" style="margin-top:5px">填入 <code>GOOGLE_CLIENT_ID</code> 可啟用 Google 官方驗證彈窗。</div>
+          </div>
+
+          <div class="card">
+            <div class="sec-t" style="margin:0 0 2px">各權限設定</div>
+            <div class="set-row"><div><b>分享我的即時位置</b><small>關閉等同隱身不上傳</small></div><label class="sw"><input type="checkbox" data-key="permShareLoc"><i></i></label></div>
+            <div class="set-row"><div><b>分享我的行駛軌跡</b><small>顯示移動軌跡線</small></div><label class="sw"><input type="checkbox" data-key="permShareTrail"><i></i></label></div>
+            <div class="set-row"><div><b>聊天室互動權限</b><small>允許收發聊天訊息</small></div><label class="sw"><input type="checkbox" data-key="permChat"><i></i></label></div>
+            <div class="set-row"><div><b>允許清除房間軌跡</b><small>關閉時禁止清除雲端軌跡</small></div><label class="sw"><input type="checkbox" data-key="permClearCloud"><i></i></label></div>
+            <div id="memberPermBox" style="margin-top:4px"></div>
+          </div>
+
+          <div class="card">
+            <div class="sec-t" style="margin:0 0 2px">測速提醒設定</div>
+            <div class="set-row"><div><b>測速照相提醒</b></div><label class="sw"><input type="checkbox" data-key="camOn"><i></i></label></div>
+            <div class="set-row"><div><b>語音播報</b></div><label class="sw"><input type="checkbox" data-key="camVoice"><i></i></label></div>
+            <div class="set-row"><div><b>嗶聲（越近越急促）</b></div><label class="sw"><input type="checkbox" data-key="camBeep"><i></i></label></div>
+            <div class="set-row"><div><b>震動</b></div><label class="sw"><input type="checkbox" data-key="camVibrate"><i></i></label></div>
+            <div class="set-row"><div><b>提醒距離</b></div><div class="seg" data-key="camDist"><button data-v="auto">自動</button><button data-v="300">300</button><button data-v="500">500</button><button data-v="1000">1000</button></div></div>
+            <div class="set-row"><div><b>超速容許值</b></div><div class="seg" data-key="camTol"><button data-v="0">0</button><button data-v="5">+5</button><button data-v="10">+10</button></div></div>
+            <div class="set-row"><div><b>依方向過濾</b></div><label class="sw"><input type="checkbox" data-key="camDirFilter"><i></i></label></div>
+            <div class="set-row"><div><b>地圖顯示測速點</b></div><label class="sw"><input type="checkbox" data-key="camShow"><i></i></label></div>
+            <div class="btn-row" style="margin-top:6px"><button class="btn" id="btnTest" type="button">測試提醒</button></div>
+          </div>
+
+          <div class="card">
+            <div class="sec-t" style="margin:0 0 2px">地圖與 GPS 設定</div>
+            <div class="set-row"><div><b>主題</b></div><div class="seg" data-key="theme"><button data-v="auto">自動</button><button data-v="dark">深色</button><button data-v="light">淺色</button></div></div>
+            <div class="set-row"><div><b>GPS 平滑濾波</b></div><label class="sw"><input type="checkbox" data-key="smooth"><i></i></label></div>
+            <div class="set-row"><div><b>精度過濾</b></div><div class="seg" data-key="accLimit"><button data-v="0">關</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="100">100</button></div></div>
+            <div class="set-row"><div><b>依車速自動縮放</b></div><label class="sw"><input type="checkbox" data-key="autoZoom"><i></i></label></div>
+            <div class="set-row"><div><b>螢幕恆亮</b></div><label class="sw"><input type="checkbox" data-key="keepAwake"><i></i></label></div>
+            <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
+          </div>
+
+          <div class="btn-row"><button class="btn" id="btnCSV" type="button">匯出 CSV</button><button class="btn danger" id="btnClearCloud" type="button">清除雲端軌跡</button></div>
+          <div class="hint">地圖 © OpenStreetMap © Esri・路線 © OSRM。測速點僅供參考。</div>
+        </section>
+      </div>
+    </div>
+  </aside>
 </div>
+
+<div class="toast" id="toast"></div>
 
 <div class="modal" id="camModal" hidden>
   <div class="modal-card glass">
@@ -603,6 +603,15 @@ function updateSoundFab(){
   $('fabSound').querySelector('.s-off').toggleAttribute('hidden', !S.mute);
   $('fabSound').classList.toggle('active', !S.mute);
 }
+function toggleFullscreen(){
+  const root = document.documentElement;
+  if (!document.fullscreenElement){
+    if (root.requestFullscreen) root.requestFullscreen().catch(() => toast('請在手機瀏覽器選單選擇「加到主畫面」以全螢幕開啟'));
+    else toast('可將此網頁「加到主畫面」以全螢幕開啟');
+  } else {
+    if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+  }
+}
 function bindSettings(){
   document.querySelectorAll('[data-key]').forEach(el => {
     const key = el.dataset.key;
@@ -622,17 +631,13 @@ function bindSettings(){
 function onSetting(key){
   if (key === 'theme') applyTheme();
   else if (key === 'camShow') renderCams();
-  else if (key === 'showTrail' && trailLine){
-    const show = S.showTrail && S.permShareTrail;
-    trailGlow.setLatLngs(show ? myPath : []); trailLine.setLatLngs(show ? myPath : []);
-  } else if (key === 'permShareTrail' && trailLine){
+  else if ((key === 'showTrail' || key === 'permShareTrail') && trailLine){
     const show = S.showTrail && S.permShareTrail;
     trailGlow.setLatLngs(show ? myPath : []); trailLine.setLatLngs(show ? myPath : []);
   } else if (key === 'camOn' && !S.camOn) setActive(null);
   else if (key === 'smooth') kal.reset();
 }
 
-/* ================= Gmail 登入與權限管理 ================= */
 function renderGmailAccount(){
   const dot = $('acctDot'), txt = $('acctText');
   if (gmailUser && gmailUser.email){
@@ -658,8 +663,7 @@ function loginGmailManual(){
   }
   const nick = cleanName($('name').value) || email.split('@')[0];
   gmailUser = { email, name: nick, verified: false };
-  renderGmailAccount();
-  renderMemberPerms();
+  renderGmailAccount(); renderMemberPerms();
   toast(`已使用 ${email} 登入`);
 }
 function logoutGmail(){
@@ -698,7 +702,6 @@ function renderMemberPerms(){
   });
 }
 
-/* ================= 聊天室功能 ================= */
 function renderChat(){
   const list = $('chatList');
   if (!chatMsgs.length){
@@ -739,9 +742,7 @@ async function sendChatMsg(text, coords = null){
   store.set('gps_chat_msgs', chatMsgs);
   renderChat();
   if (fbOK()){
-    try{
-      await fetch(`${FIREBASE_URL}/${roomPath()}/chat.json`, {method:'POST', body:JSON.stringify(item)});
-    }catch(e){}
+    try{ await fetch(`${FIREBASE_URL}/${roomPath()}/chat.json`, {method:'POST', body:JSON.stringify(item)}); }catch(e){}
   }
 }
 async function syncChatFromCloud(){
@@ -755,7 +756,7 @@ async function syncChatFromCloud(){
       const added = arr.slice(chatMsgs.length);
       chatMsgs = arr.slice(-200);
       store.set('gps_chat_msgs', chatMsgs);
-      if (curTab !== 'chat'){
+      if (curTab !== 'chat' || $('sheet').classList.contains('collapsed')){
         unreadChat += added.length;
         const b = $('chatBadge'); b.hidden = false; b.textContent = unreadChat;
       } else {
@@ -804,7 +805,6 @@ function followMe(force){
   } else map.panTo(ll, {animate:true, duration:.5, easeLinearity:1});
 }
 
-/* ================= 導航王式路線與轉向功能 ================= */
 function parseLatLng(str){
   const m = String(str || '').trim().match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
   if (!m) return null;
@@ -1538,17 +1538,20 @@ function paintSheet(){
   if (curTab === 'chat'){ unreadChat = 0; $('chatBadge').hidden = true; renderChat(); }
   if (curTab === 'set'){ renderGmailAccount(); renderMemberPerms(); }
 }
+function setDrawerOpen(open){
+  $('sheet').classList.toggle('collapsed', !open);
+  $('btnDrawer').textContent = open ? '收合' : '展開面板';
+  if (open && curTab === 'chat'){ unreadChat = 0; $('chatBadge').hidden = true; renderChat(); }
+  if (map) setTimeout(() => map.invalidateSize({pan:false}), 260);
+}
+$('btnDrawer').onclick = () => setDrawerOpen($('sheet').classList.contains('collapsed'));
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   curTab = t.dataset.tab;
   paintSheet();
 });
-$('btnCollapse').onclick = () => {
-  const col = $('sheet').classList.toggle('collapsed');
-  $('btnCollapse').textContent = col ? '展開' : '收合';
-  if (map) setTimeout(() => map.invalidateSize({pan:false}), 250);
-};
 $('btn').onclick = () => { unlockAudio(); watchId === null ? startTrack() : stopTrack(); };
 $('ghostBtn').onclick = toggleGhost;
+$('fabFullscreen').onclick = toggleFullscreen;
 $('fabFollow').onclick = recenter;
 $('fabLayer').onclick = () => $('layerPop').hidden = !$('layerPop').hidden;
 document.querySelectorAll('#layerPop button').forEach(b => b.onclick = () => { S.mapStyle = b.dataset.v; saveS(); applyMapStyle(); $('layerPop').hidden = true; });
@@ -1556,7 +1559,7 @@ $('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); update
 $('btnSearchPlace').onclick = searchPlace;
 $('destName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); searchPlace(); } });
 $('btnStartNav').onclick = startNavFromInput;
-$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; toast('請在地圖點選目的地', 3500); };
+$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; setDrawerOpen(false); toast('請在地圖點選目的地', 3500); };
 $('btnNavToFriend').onclick = () => {
   if (!famData.length){ toast('目前房間內沒有其他好友'); return; }
   const f = famData[0];
@@ -1587,7 +1590,7 @@ $('btnMark').onclick = () => {
   if (!me){ toast('請先開始定位'); return; }
   openCamModal(me.lat, me.lng, gps.speed > 2.5 ? gps.heading : null);
 };
-$('btnPick').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } addMode = true; toast('請在地圖點選測速點', 3500); };
+$('btnPick').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } addMode = true; setDrawerOpen(false); toast('請在地圖點選測速點', 3500); };
 $('btnExport').onclick = exportCams;
 $('btnClearCam').onclick = () => {
   if (!CAMS.length) return;
