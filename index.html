@@ -22,8 +22,8 @@
  @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
  .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
 
- .map-wrap{position:relative;flex:1;min-height:240px}
- #map{width:100%;height:100%;min-height:240px;background:#0f172a;z-index:1}
+ .map-wrap{position:relative;flex:1 1 auto;min-height:320px;height:60vh}
+ #map{position:absolute;inset:0;width:100%;height:100%;background:#1e293b;z-index:1}
  .family-bar{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
  .chip{background:rgba(15,23,42,.88);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#e2e8f0;cursor:pointer}
  .center-btn{position:absolute;right:14px;bottom:14px;z-index:500;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer}
@@ -79,7 +79,9 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+// ★ 請在下方填入你的 Firebase Realtime Database 網址（結尾不要加斜線）
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
+// ★ 設定一組家庭專屬房間密碼（全家人填一樣即可）
 const ROOM_CODE = "family888";
 
 const $ = id => document.getElementById(id);
@@ -91,13 +93,16 @@ let map = null;
 
 $('name').value = localStorage.getItem('gps_name') || '';
 
-if (typeof window.L !== 'undefined') {
-  map = L.map('map', {zoomControl: false}).setView([25.033, 121.565], 12);
-  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-    maxZoom: 20,
-    attribution: '&copy; OSM &copy; CARTO'
+if (typeof window.L !== 'undefined' && $('map')) {
+  map = L.map('map', {zoomControl: false}).setView([25.033, 121.565], 13);
+
+  // Esri 街道圖資（免 API Key）
+  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
+    maxZoom: 19,
+    attribution: 'Tiles &copy; Esri'
   }).addTo(map);
-  setTimeout(() => map.invalidateSize(), 200);
+
+  setTimeout(() => map.invalidateSize(), 300);
 } else {
   $('status').textContent = '地圖元件載入失敗，請檢查網路或瀏覽器外掛';
 }
