@@ -72,6 +72,12 @@ input,select{font:inherit;color:var(--text)}
 .av{display:grid;place-items:center;border-radius:50%;background:var(--c,#3b82f6);color:#fff;font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
 .av.off{filter:grayscale(.8);opacity:.7}
 
+/* ---- 導航指引條 ---- */
+.nav-banner{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-radius:16px;
+  background:linear-gradient(135deg,rgba(14,116,144,.94),rgba(37,99,235,.92));color:#fff;border:1px solid rgba(125,211,252,.45)}
+.nav-banner b{display:block;font-size:15px}
+.nav-banner small{font-size:12px;opacity:.92}
+
 /* ---- 測速提醒橫幅 ---- */
 .alert{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;border:1px solid rgba(251,191,36,.55);
   background:linear-gradient(135deg,rgba(120,53,15,.92),rgba(180,83,9,.9));color:#fff;box-shadow:0 12px 30px rgba(180,83,9,.4)}
@@ -126,7 +132,7 @@ input,select{font:inherit;color:var(--text)}
 .btn-main:active{transform:scale(.985)}
 .btn-ico{width:54px;height:54px;border-radius:17px;border:1px solid var(--border);background:var(--card);display:grid;place-items:center;padding:0}
 .btn-ico.active{color:var(--warn);border-color:var(--warn)}
-.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.tabs{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:10px}
 .tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border:0;background:none;color:var(--sub);font-size:11px;font-weight:600;border-radius:12px;position:relative}
 .tab.on{color:var(--accent);background:rgba(56,189,248,.10)}
 .tab .badge{position:absolute;top:3px;right:22%;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
@@ -229,6 +235,17 @@ input:disabled,select:disabled{opacity:.55}
     </div>
 
     <div class="hud-stack">
+      <div class="nav-banner" id="navBanner" hidden>
+        <div>
+          <b id="navTitle">導航中</b>
+          <small id="navSub">剩餘 --・方向 --</small>
+        </div>
+        <div style="display:flex;gap:6px">
+          <button class="btn" id="btnOpenGmapTop">Google 導航</button>
+          <button class="btn danger" id="btnStopNavTop">結束</button>
+        </div>
+      </div>
+
       <div class="alert" id="camAlert" hidden>
         <div class="a-ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
         <div class="a-main">
@@ -262,6 +279,7 @@ input:disabled,select:disabled{opacity:.55}
     </div>
     <nav class="tabs" id="tabs">
       <button class="tab on" data-tab="track"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
+      <button class="tab" data-tab="nav"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
       <button class="tab" data-tab="family"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>家人<span class="badge" id="famBadge" hidden>0</span></button>
       <button class="tab" data-tab="cam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
       <button class="tab" data-tab="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
@@ -286,6 +304,26 @@ input:disabled,select:disabled{opacity:.55}
           </select>
         </div>
         <div class="status" id="status">準備就緒（相同房間代碼才能互相看位置）</div>
+      </section>
+
+      <!-- 導航 -->
+      <section class="pane" id="pane-nav" hidden>
+        <div class="card">
+          <div class="row" style="margin-bottom:8px">
+            <input id="destName" placeholder="目的地名稱（選填，如：家、公司）" maxlength="30">
+          </div>
+          <div class="row" style="margin-bottom:10px">
+            <input id="destCoords" placeholder="輸入緯度,經度（如：24.957, 121.225）">
+          </div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnStartNav">開始指引</button>
+            <button class="btn" id="btnPickDest">地圖點選目的地</button>
+            <button class="btn" id="btnNavToFriend">導航到第一位家人</button>
+            <button class="btn" id="btnOpenGmap">用 Google Maps 導航</button>
+            <button class="btn danger" id="btnClearNav">清除</button>
+          </div>
+          <div class="hint" id="navInfo" style="margin-top:10px">尚未設定目的地。可輸入座標、點選地圖，或直接呼叫 Google Maps 導航。</div>
+        </div>
       </section>
 
       <!-- 家人 -->
@@ -414,8 +452,9 @@ class GeoKalman {
 }
 
 /* ================= 狀態 ================= */
-let map = null, tileLayer = null, camLayer = null, famLayer = null;
+let map = null, tileLayer = null, camLayer = null, famLayer = null, navLayer = null;
 let meMarker = null, meAcc = null, trailGlow = null, trailLine = null, alertRing = null;
+let navDestMarker = null, navLine = null, navTarget = null, pickDestMode = false;
 let watchId = null, wakeLock = null, lastSent = 0;
 let me = null, lastFix = null, jumpCount = 0, follow = true, speedClass = -1;
 const kal = new GeoKalman(3);
@@ -531,6 +570,7 @@ function initMap(){
   map.attributionControl.setPrefix('Leaflet');
   camLayer = L.layerGroup().addTo(map);
   famLayer = L.layerGroup().addTo(map);
+  navLayer = L.layerGroup().addTo(map);
   applyMapStyle();
   SAFE_PLACES.forEach(p => L.circle([p.lat, p.lng], {radius:p.radius, color:'#22c55e', fillOpacity:.12}).addTo(map).bindTooltip(`📍 ${p.name}`));
   map.on('dragstart', () => setFollow(false));
@@ -558,6 +598,78 @@ function followMe(force){
   } else if (speedClass === -1){
     speedClass = cls; map.setView(ll, Math.max(map.getZoom(), 16), {animate:true, duration:.7});
   } else map.panTo(ll, {animate:true, duration:.5, easeLinearity:1});
+}
+
+/* ================= 導航功能 ================= */
+function parseLatLng(str){
+  const m = String(str || '').trim().match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
+  if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
+  return {lat, lng};
+}
+function startNavWithCoords(lat, lng, name){
+  navTarget = {lat, lng, name: (name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`).trim()};
+  $('destName').value = navTarget.name;
+  $('destCoords').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  store.set('gps_nav_target', navTarget);
+  updateNavUI();
+  if (map){
+    setFollow(false);
+    if (me) map.fitBounds([[me.lat, me.lng], [lat, lng]], {padding:[70, 70], maxZoom:17});
+    else map.setView([lat, lng], 16);
+  }
+  toast(`已設定導航目的地：${navTarget.name}`);
+}
+function startNavFromInput(){
+  const pt = parseLatLng($('destCoords').value);
+  if (!pt){ toast('請輸入正確的「緯度,經度」，例如：24.957, 121.225'); return; }
+  startNavWithCoords(pt.lat, pt.lng, $('destName').value);
+}
+function clearNav(){
+  navTarget = null; pickDestMode = false;
+  store.set('gps_nav_target', null);
+  if (navLayer) navLayer.clearLayers();
+  navDestMarker = null; navLine = null;
+  $('navBanner').hidden = true;
+  $('navInfo').textContent = '尚未設定目的地。可輸入座標、點選地圖，或直接呼叫 Google Maps 導航。';
+}
+function openGoogleMaps(){
+  const pt = navTarget || parseLatLng($('destCoords').value);
+  if (!pt){ toast('請先設定或輸入目的地座標'); return; }
+  const originParam = me ? `&origin=${me.lat},${me.lng}` : '';
+  const url = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${pt.lat},${pt.lng}&travelmode=driving`;
+  window.open(url, '_blank', 'noopener');
+}
+function updateNavUI(){
+  if (!navTarget){ $('navBanner').hidden = true; return; }
+  $('navBanner').hidden = false;
+  $('navTitle').textContent = `導航至：${navTarget.name}`;
+  if (me && map){
+    const d = dist(me.lat, me.lng, navTarget.lat, navTarget.lng);
+    const brg = bearing(me.lat, me.lng, navTarget.lat, navTarget.lng);
+    const spdKmh = (gps.speed || 0) * 3.6;
+    const etaText = spdKmh > 5 ? `・約 ${Math.max(1, Math.round((d / 1000) / spdKmh * 60))} 分` : '';
+    const txt = `剩餘 ${fmtDist(d)}・往 ${compass(brg)}（${Math.round(brg)}°）${etaText}`;
+    $('navSub').textContent = txt;
+    $('navInfo').textContent = `${txt}（目的地：${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}）`;
+    if (!navLine){
+      navLine = L.polyline([[me.lat, me.lng], [navTarget.lat, navTarget.lng]], {color:'#f59e0b', weight:4, dashArray:'8,8', opacity:.9}).addTo(navLayer);
+    } else {
+      navLine.setLatLngs([[me.lat, me.lng], [navTarget.lat, navTarget.lng]]);
+    }
+  } else {
+    $('navSub').textContent = `目的地：${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}`;
+    $('navInfo').textContent = `目的地已設定：${navTarget.name}（${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}）`;
+  }
+  if (map){
+    if (!navDestMarker){
+      navDestMarker = L.circleMarker([navTarget.lat, navTarget.lng], {radius:10, color:'#fff', weight:2.5, fillColor:'#f59e0b', fillOpacity:1})
+        .bindTooltip(`🏁 ${navTarget.name}`, {permanent:true, direction:'top', offset:[0, -8]}).addTo(navLayer);
+    } else {
+      navDestMarker.setLatLng([navTarget.lat, navTarget.lng]).bindTooltip(`🏁 ${navTarget.name}`, {permanent:true, direction:'top', offset:[0, -8]});
+    }
+  }
 }
 
 /* ================= 我的標記 ================= */
@@ -683,7 +795,7 @@ function onPos(pos){
 
   updateMeMarker(lat, lng, c.accuracy);
   followMe();
-  updateSpeedo(); updateMetrics(c.accuracy);
+  updateSpeedo(); updateMetrics(c.accuracy); updateNavUI();
   checkSafePlaces(cleanName($('name').value) || '我', lat, lng);
   evalCameras();
   upload(lat, lng, c, ts);
@@ -864,6 +976,11 @@ function delCam(id){
   CUSTOM.splice(i, 1); saveCams(); rebuildCams(); if (map) map.closePopup(); toast('已刪除');
 }
 function onMapClick(e){
+  if (pickDestMode){
+    pickDestMode = false;
+    startNavWithCoords(e.latlng.lat, e.latlng.lng, $('destName').value);
+    return;
+  }
   if (!addMode) return;
   addMode = false; openCamModal(e.latlng.lat, e.latlng.lng, null);
 }
@@ -1129,7 +1246,7 @@ function paintSheet(){
   $('sheet').classList.toggle('collapsed', !sheetOpen);
   document.querySelector('.app').classList.toggle('sheet-open', sheetOpen);
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === curTab));
-  ['track', 'family', 'cam', 'set'].forEach(k => $('pane-' + k).hidden = (k !== curTab));
+  ['track', 'nav', 'family', 'cam', 'set'].forEach(k => $('pane-' + k).hidden = (k !== curTab));
   if (sheetOpen && curTab === 'cam') updateNear();
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
@@ -1143,6 +1260,17 @@ $('fabFollow').onclick = recenter;
 $('fabLayer').onclick = () => $('layerPop').hidden = !$('layerPop').hidden;
 document.querySelectorAll('#layerPop button').forEach(b => b.onclick = () => { S.mapStyle = b.dataset.v; saveS(); applyMapStyle(); $('layerPop').hidden = true; });
 $('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); updateSoundFab(); if (S.mute && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(S.mute ? '已靜音（不播放語音/嗶聲）' : '已開啟提醒聲音'); };
+$('btnStartNav').onclick = startNavFromInput;
+$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; sheetOpen = false; paintSheet(); toast('請在地圖上點選導航目的地', 4000); };
+$('btnNavToFriend').onclick = () => {
+  if (!famData.length){ toast('目前房間內沒有其他家人'); return; }
+  const f = famData[0];
+  startNavWithCoords(f.info.lat, f.info.lng, f.name);
+};
+$('btnOpenGmap').onclick = openGoogleMaps;
+$('btnOpenGmapTop').onclick = openGoogleMaps;
+$('btnClearNav').onclick = clearNav;
+$('btnStopNavTop').onclick = clearNav;
 $('btnFitAll').onclick = fitAll;
 $('btnImport').onclick = () => $('fileCam').click();
 $('fileCam').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(String(r.result), f.name); r.readAsText(f, 'utf-8'); e.target.value = ''; };
@@ -1173,8 +1301,14 @@ document.addEventListener('click', e => { if (!e.target.closest('.fabwrap')) $('
 /* ================= 啟動 ================= */
 $('name').value = store.raw('gps_name') || '';
 $('room').value = store.raw('gps_room') || DEFAULT_ROOM_CODE;
+const savedNav = store.get('gps_nav_target', null);
+if (savedNav && savedNav.lat != null && savedNav.lng != null){
+  navTarget = savedNav;
+  $('destName').value = savedNav.name || '';
+  $('destCoords').value = `${savedNav.lat.toFixed(6)}, ${savedNav.lng.toFixed(6)}`;
+}
 bindSettings(); initMap(); applyTheme(); updateSoundFab();
-loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily();
+loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily(); updateNavUI();
 syncFamily(); setInterval(syncFamily, 5000);
 setInterval(() => { if (sheetOpen && curTab === 'cam') updateNear(); if (famData.length && sheetOpen && curTab === 'family') renderFamily(); }, 3000);
 startTrack();
