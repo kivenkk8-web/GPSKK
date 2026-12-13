@@ -1,0 +1,60 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#0b1120">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="家庭定位">
+<title>家庭 GPS 即時定位</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<style>
+ :root{--bg:#0b1120;--card:#151f32;--border:#26334d;--primary:#3b82f6;--text:#f8fafc;--sub:#94a3b8}
+ *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
+ html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;overflow:hidden}
+ .app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border);z-index:10}
+ .title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
+ .dot{width:10px;height:10px;border-radius:50%;background:#64748b}
+ .dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e;animation:pulse 1.5s infinite}
+ @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
+ .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
+
+ .map-wrap{position:relative;flex:1}
+ #map{width:100%;height:100%;background:#0f172a;z-index:1}
+ .family-bar{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+ .chip{background:rgba(15,23,42,.88);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#e2e8f0;cursor:pointer}
+ .center-btn{position:absolute;right:14px;bottom:14px;z-index:500;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer}
+
+ .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 16px 18px;border-top:1px solid var(--border);z-index:20}
+ .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+ .m-box{background:var(--bg);padding:8px 4px;border-radius:10px;text-align:center;border:1px solid var(--border)}
+ .m-val{font-size:18px;font-weight:800;color:#38bdf8}
+ .m-lbl{font-size:11px;color:var(--sub)}
+ .row{display:flex;gap:8px;margin-bottom:12px}
+ input,select{width:100%;padding:10px;font-size:15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);user-select:auto}
+ input:disabled,select:disabled{opacity:.55}
+ .btn-main{width:100%;padding:15px;font-size:16px;font-weight:700;border:0;border-radius:14px;color:#fff;background:#2563eb;cursor:pointer}
+ .btn-main.stop{background:#dc2626}
+ .status{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="title"><span class="dot" id="liveDot"></span> 家庭即時定位</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn-sm" onclick="exportCSV()">匯出CSV</button>
+      <button class="btn-sm" onclick="clearCloud()">清除軌跡</button>
+    </div>
+  </div>
+
+  <div class="map-wrap">
+    <div class="family-bar" id="familyBar"></div>
+    <div id="map"></div>
+    <button class="center-btn" onclick="recenter()">🎯</button>
+  </div>
+
+  <div class="panel">
+    <div class="metrics">
