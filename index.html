@@ -77,11 +77,13 @@ input,select{font:inherit;color:var(--text)}
 .av{display:grid;place-items:center;border-radius:50%;background:var(--c,#3b82f6);color:#fff;font-weight:800;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .av.off{filter:grayscale(.8);opacity:.7}
 
-/* ---- 導航指引條 ---- */
-.nav-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:12px;
-  background:linear-gradient(135deg,rgba(14,116,144,.94),rgba(37,99,235,.92));color:#fff;border:1px solid rgba(125,211,252,.45)}
-.nav-banner b{display:block;font-size:12px}
-.nav-banner small{font-size:10.5px;opacity:.92}
+/* ---- 導航指引條（導航王式轉向 + 剩餘資訊） ---- */
+.nav-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:13px;
+  background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(3,105,161,.94));color:#fff;border:1px solid rgba(125,211,252,.45);box-shadow:var(--shadow)}
+.nav-maneuver{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
+.nav-main{flex:1;min-width:0}
+.nav-main b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-main small{display:block;font-size:10.5px;opacity:.92;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
 /* ---- 測速提醒橫幅 ---- */
 .alert{display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:14px;border:1px solid rgba(251,191,36,.55);
@@ -158,6 +160,9 @@ input:disabled,select:disabled{opacity:.55}
 .btn:active{transform:scale(.96)}
 .hint{font-size:11px;color:var(--sub);line-height:1.5}
 .hint a{color:var(--accent)}
+.step-list{margin-top:6px;display:flex;flex-direction:column;gap:4px;max-height:130px;overflow-y:auto}
+.step-item{font-size:10.5px;padding:5px 7px;border-radius:8px;background:var(--bg);border:1px solid var(--border);line-height:1.35}
+.step-item b{color:var(--accent)}
 .set-row{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 1px;border-bottom:1px solid var(--border)}
 .set-row:last-child{border-bottom:0}
 .set-row b{display:block;font-size:12px;font-weight:600}
@@ -201,19 +206,19 @@ input:disabled,select:disabled{opacity:.55}
   <!-- 左側：功能操作面板 -->
   <aside class="sheet glass" id="sheet">
     <div class="actions">
-      <button class="btn-main" id="btn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
-      <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）">
+      <button class="btn-main" id="btn" type="button"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
+      <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）" type="button">
         <svg class="i g-off" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg>
         <svg class="i g-on" viewBox="0 0 24 24" hidden><path d="M3 3l18 18"/><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 7.5A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
       </button>
     </div>
 
     <nav class="tabs" id="tabs">
-      <button class="tab on" data-tab="track"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
-      <button class="tab" data-tab="nav"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
-      <button class="tab" data-tab="family"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>好友<span class="badge" id="famBadge" hidden>0</span></button>
-      <button class="tab" data-tab="cam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
-      <button class="tab" data-tab="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
+      <button class="tab on" data-tab="track" type="button"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
+      <button class="tab" data-tab="nav" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
+      <button class="tab" data-tab="family" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>好友<span class="badge" id="famBadge" hidden>0</span></button>
+      <button class="tab" data-tab="cam" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
+      <button class="tab" data-tab="set" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
     </nav>
 
     <div class="tab-body" id="tabBody">
@@ -241,20 +246,21 @@ input:disabled,select:disabled{opacity:.55}
       <section class="pane" id="pane-nav" hidden>
         <div class="card">
           <div class="row" style="margin-bottom:6px">
-            <input id="destName" placeholder="輸入地點名稱或地址（如：中壢火車站）" maxlength="50">
+            <input id="destName" placeholder="輸入地點名稱或地址" maxlength="50">
             <button class="btn" id="btnSearchPlace" type="button">搜尋</button>
           </div>
           <div class="row" style="margin-bottom:7px">
             <input id="destCoords" placeholder="緯度,經度（如 24.957,121.225）">
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnStartNav" type="button">開始指引</button>
+            <button class="btn primary" id="btnStartNav" type="button">開始路線導航</button>
             <button class="btn" id="btnPickDest" type="button">地圖點選</button>
             <button class="btn" id="btnNavToFriend" type="button">導航到好友</button>
             <button class="btn" id="btnOpenGmap" type="button">Google 導航</button>
             <button class="btn danger" id="btnClearNav" type="button">清除</button>
           </div>
-          <div class="hint" id="navInfo" style="margin-top:7px">可輸入地名按「搜尋」、輸入座標，或按「Google 導航」開啟路線規劃。</div>
+          <div class="hint" id="navInfo" style="margin-top:7px">可輸入地名搜尋、點選地圖，或按「開始路線導航」規劃道路路線。</div>
+          <div class="step-list" id="navSteps" hidden></div>
         </div>
       </section>
 
@@ -309,7 +315,7 @@ input:disabled,select:disabled{opacity:.55}
           <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
         </div>
         <div class="btn-row"><button class="btn" id="btnCSV" type="button">匯出 CSV</button><button class="btn danger" id="btnClearCloud" type="button">清除雲端軌跡</button></div>
-        <div class="hint">地圖 © OpenStreetMap © Esri。測速點僅供參考。</div>
+        <div class="hint">地圖 © OpenStreetMap © Esri・路線 © OSRM。測速點僅供參考。</div>
       </section>
     </div>
   </aside>
@@ -340,9 +346,10 @@ input:disabled,select:disabled{opacity:.55}
 
     <div class="hud-stack">
       <div class="nav-banner" id="navBanner" hidden>
-        <div>
-          <b id="navTitle">導航中</b>
-          <small id="navSub">剩餘 --・方向 --</small>
+        <div class="nav-maneuver" id="navArrow">↑</div>
+        <div class="nav-main">
+          <b id="navTitle">直行前往目的地</b>
+          <small id="navSub">剩餘 --・約 -- 分</small>
         </div>
         <div style="display:flex;gap:4px">
           <button class="btn" id="btnOpenGmapTop" type="button">Google</button>
@@ -441,7 +448,8 @@ class GeoKalman {
 
 let map = null, tileLayer = null, camLayer = null, famLayer = null, navLayer = null;
 let meMarker = null, meAcc = null, trailGlow = null, trailLine = null, alertRing = null;
-let navDestMarker = null, navLine = null, navTarget = null, pickDestMode = false;
+let navDestMarker = null, navLine = null, navOutline = null, navTarget = null, pickDestMode = false;
+let routeSteps = [], lastRouteFetch = 0, lastRouteFrom = null;
 let watchId = null, wakeLock = null, lastSent = 0;
 let me = null, lastFix = null, jumpCount = 0, follow = true, speedClass = -1;
 const kal = new GeoKalman(3);
@@ -586,13 +594,85 @@ function followMe(force){
   } else map.panTo(ll, {animate:true, duration:.5, easeLinearity:1});
 }
 
-/* ================= 導航功能 ================= */
+/* ================= 導航王式路線與轉向功能 ================= */
 function parseLatLng(str){
   const m = String(str || '').trim().match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
   if (!m) return null;
   const lat = parseFloat(m[1]), lng = parseFloat(m[2]);
   if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return {lat, lng};
+}
+function maneuverInfo(step){
+  const type = step?.maneuver?.type || '';
+  const mod = step?.maneuver?.modifier || '';
+  const road = step?.name ? `上 ${step.name}` : '沿道路行駛';
+  if (type === 'arrive') return {arrow:'🏁', text:'抵達目的地'};
+  if (type === 'depart') return {arrow:'↑', text:`出發 ${road}`};
+  if (mod.includes('sharp left')) return {arrow:'↰', text:`急左轉 ${road}`};
+  if (mod.includes('left')) return {arrow:'←', text:`左轉 ${road}`};
+  if (mod.includes('sharp right')) return {arrow:'↱', text:`急右轉 ${road}`};
+  if (mod.includes('right')) return {arrow:'→', text:`右轉 ${road}`};
+  if (mod.includes('uturn')) return {arrow:'↩', text:`迴轉 ${road}`};
+  return {arrow:'↑', text:`直行 ${road}`};
+}
+async function fetchOsrmRoute(fromPt, toPt, fitOnce = false){
+  if (!map || !toPt) return;
+  try{
+    const url = `https://router.project-osrm.org/route/v1/driving/${fromPt.lng},${fromPt.lat};${toPt.lng},${toPt.lat}?overview=full&geometries=geojson&steps=true`;
+    const res = await fetch(url);
+    const data = await res.json();
+    const route = data?.routes?.[0];
+    if (!route?.geometry?.coordinates?.length) throw new Error('no route');
+    const coords = route.geometry.coordinates.map(([lng, lat]) => [lat, lng]);
+    if (!navOutline) navOutline = L.polyline([], {color:'#0f172a', weight:8, opacity:.85, interactive:false}).addTo(navLayer);
+    if (!navLine) navLine = L.polyline([], {color:'#38bdf8', weight:5, opacity:.98, interactive:false}).addTo(navLayer);
+    navOutline.setLatLngs(coords);
+    navLine.setLatLngs(coords);
+    routeSteps = (route.legs?.[0]?.steps || []).map(st => {
+      const m = maneuverInfo(st);
+      const loc = st?.maneuver?.location;
+      return {
+        arrow: m.arrow,
+        text: m.text,
+        dist: st.distance || 0,
+        lat: loc ? loc[1] : null,
+        lng: loc ? loc[0] : null
+      };
+    });
+    const nextStep = routeSteps.find(s => s.dist > 15) || routeSteps[0];
+    if (nextStep){
+      $('navArrow').textContent = nextStep.arrow;
+      $('navTitle').textContent = `${fmtDist(nextStep.dist)} 後${nextStep.text}`;
+    } else {
+      $('navArrow').textContent = '↑';
+      $('navTitle').textContent = `前往 ${toPt.name}`;
+    }
+    const mins = Math.max(1, Math.round((route.duration || 0) / 60));
+    const summary = `全程 ${fmtDist(route.distance || 0)}・約 ${mins} 分`;
+    $('navSub').textContent = summary;
+    $('navInfo').textContent = `${toPt.name}：${summary}`;
+    const listEl = $('navSteps');
+    const visibleSteps = routeSteps.filter(s => s.dist > 5).slice(0, 8);
+    if (visibleSteps.length){
+      listEl.hidden = false;
+      listEl.innerHTML = visibleSteps.map(s => `<div class="step-item"><b>${esc(s.arrow)} ${fmtDist(s.dist)}</b> ${esc(s.text)}</div>`).join('');
+    } else {
+      listEl.hidden = true;
+    }
+    if (fitOnce){
+      setFollow(false);
+      map.fitBounds(coords, {padding:[45, 45], maxZoom:17});
+    }
+  }catch(e){
+    const d = dist(fromPt.lat, fromPt.lng, toPt.lat, toPt.lng);
+    const brg = bearing(fromPt.lat, fromPt.lng, toPt.lat, toPt.lng);
+    if (!navLine) navLine = L.polyline([[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]], {color:'#f59e0b', weight:3.5, dashArray:'7,7', opacity:.9}).addTo(navLayer);
+    else navLine.setLatLngs([[fromPt.lat, fromPt.lng], [toPt.lat, toPt.lng]]);
+    $('navArrow').textContent = '↗';
+    $('navTitle').textContent = `前往 ${toPt.name}`;
+    $('navSub').textContent = `直線 ${fmtDist(d)}・往 ${compass(brg)}`;
+    $('navInfo').textContent = `路線服務暫時無法連線，顯示直線 ${fmtDist(d)}（往 ${compass(brg)}）。`;
+  }
 }
 async function searchPlace(){
   const q = $('destName').value.trim();
@@ -607,8 +687,7 @@ async function searchPlace(){
     const list = await res.json();
     if (!Array.isArray(list) || !list.length){ toast('找不到該地點，請改用「緯度,經度」或「Google 導航」', 4000); return; }
     const hit = list[0];
-    const lat = parseFloat(hit.lat), lng = parseFloat(hit.lon);
-    startNavWithCoords(lat, lng, q);
+    startNavWithCoords(parseFloat(hit.lat), parseFloat(hit.lon), q);
   }catch(e){
     toast('地點搜尋失敗，請直接輸入緯度,經度', 4000);
   }
@@ -618,32 +697,23 @@ function startNavWithCoords(lat, lng, name){
   $('destName').value = navTarget.name;
   $('destCoords').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   store.set('gps_nav_target', navTarget);
-  updateNavUI();
-  if (map){
-    setFollow(false);
-    if (me) map.fitBounds([[me.lat, me.lng], [lat, lng]], {padding:[50, 50], maxZoom:17});
-    else map.setView([lat, lng], 16);
-  }
-  toast(`已設定目的地：${navTarget.name}`);
+  lastRouteFetch = 0;
+  updateNavUI(true);
+  toast(`已開始路線導航：${navTarget.name}`);
 }
 function startNavFromInput(){
   const pt = parseLatLng($('destCoords').value);
-  if (pt){
-    startNavWithCoords(pt.lat, pt.lng, $('destName').value);
-    return;
-  }
-  if ($('destName').value.trim()){
-    searchPlace();
-    return;
-  }
+  if (pt){ startNavWithCoords(pt.lat, pt.lng, $('destName').value); return; }
+  if ($('destName').value.trim()){ searchPlace(); return; }
   toast('請輸入「緯度,經度」或地名後按搜尋');
 }
 function clearNav(){
-  navTarget = null; pickDestMode = false;
+  navTarget = null; pickDestMode = false; routeSteps = []; lastRouteFrom = null;
   store.set('gps_nav_target', null);
   if (navLayer) navLayer.clearLayers();
-  navDestMarker = null; navLine = null;
+  navDestMarker = null; navLine = null; navOutline = null;
   $('navBanner').hidden = true;
+  $('navSteps').hidden = true;
   $('navInfo').textContent = '已清除目的地。';
 }
 function openGoogleMaps(){
@@ -662,27 +732,9 @@ function openGoogleMaps(){
   const win = window.open(url, '_blank', 'noopener');
   if (!win) location.href = url;
 }
-function updateNavUI(){
+function updateNavUI(fitOnce = false){
   if (!navTarget){ $('navBanner').hidden = true; return; }
   $('navBanner').hidden = false;
-  $('navTitle').textContent = `導航至：${navTarget.name}`;
-  if (me && map){
-    const d = dist(me.lat, me.lng, navTarget.lat, navTarget.lng);
-    const brg = bearing(me.lat, me.lng, navTarget.lat, navTarget.lng);
-    const spdKmh = (gps.speed || 0) * 3.6;
-    const etaText = spdKmh > 5 ? `・約 ${Math.max(1, Math.round((d / 1000) / spdKmh * 60))} 分` : '';
-    const txt = `直線 ${fmtDist(d)}・往 ${compass(brg)}（${Math.round(brg)}°）${etaText}`;
-    $('navSub').textContent = txt;
-    $('navInfo').textContent = `${txt}（${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}）`;
-    if (!navLine){
-      navLine = L.polyline([[me.lat, me.lng], [navTarget.lat, navTarget.lng]], {color:'#f59e0b', weight:3.5, dashArray:'7,7', opacity:.9}).addTo(navLayer);
-    } else {
-      navLine.setLatLngs([[me.lat, me.lng], [navTarget.lat, navTarget.lng]]);
-    }
-  } else {
-    $('navSub').textContent = `目的地：${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}`;
-    $('navInfo').textContent = `目的地：${navTarget.name}（尚未取得目前 GPS 位置，按「Google 導航」可開路線）`;
-  }
   if (map){
     if (!navDestMarker){
       navDestMarker = L.circleMarker([navTarget.lat, navTarget.lng], {radius:8, color:'#fff', weight:2, fillColor:'#f59e0b', fillOpacity:1})
@@ -690,6 +742,21 @@ function updateNavUI(){
     } else {
       navDestMarker.setLatLng([navTarget.lat, navTarget.lng]).bindTooltip(`🏁 ${navTarget.name}`, {permanent:true, direction:'top', offset:[0, -6]});
     }
+  }
+  const lp = store.get('gps_last_pos', null);
+  const fromPt = me || lp || (map ? {lat:map.getCenter().lat, lng:map.getCenter().lng} : null);
+  if (!fromPt){
+    $('navArrow').textContent = '🏁';
+    $('navTitle').textContent = navTarget.name;
+    $('navSub').textContent = `${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}`;
+    return;
+  }
+  const now = Date.now();
+  const movedEnough = !lastRouteFrom || dist(lastRouteFrom.lat, lastRouteFrom.lng, fromPt.lat, fromPt.lng) > 25;
+  if (fitOnce || movedEnough || (now - lastRouteFetch > 12000)){
+    lastRouteFetch = now;
+    lastRouteFrom = {lat:fromPt.lat, lng:fromPt.lng};
+    fetchOsrmRoute(fromPt, navTarget, fitOnce);
   }
 }
 
@@ -1339,7 +1406,7 @@ paintSheet();
 updateSignal(null);
 updateSpeedo();
 renderFamily();
-updateNavUI();
+updateNavUI(false);
 syncFamily();
 setInterval(syncFamily, 5000);
 setInterval(() => { if (curTab === 'cam') updateNear(); if (famData.length && curTab === 'family') renderFamily(); }, 3000);
