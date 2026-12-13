@@ -12,12 +12,12 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
 :root{
-  --bg:#0a0f1d; --panel:rgba(14,22,40,.88); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
+  --bg:#0a0f1d; --panel:rgba(14,22,40,.90); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
   --border:rgba(148,163,184,.18); --text:#f1f5f9; --sub:#94a3b8; --accent:#38bdf8;
   --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --shadow:0 8px 22px rgba(2,6,23,.45);
 }
 :root[data-theme=light]{
-  --bg:#eaf0f7; --panel:rgba(255,255,255,.90); --panel-solid:#ffffff; --card:#f1f5f9; --card2:#e2e8f0;
+  --bg:#eaf0f7; --panel:rgba(255,255,255,.92); --panel-solid:#ffffff; --card:#f1f5f9; --card2:#e2e8f0;
   --border:rgba(15,23,42,.11); --text:#0f172a; --sub:#64748b; --accent:#0284c7; --shadow:0 8px 22px rgba(15,23,42,.15);
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -29,13 +29,21 @@ input,select{font:inherit;color:var(--text)}
 .i{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .glass{background:var(--panel);-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid var(--border);box-shadow:var(--shadow)}
 
-/* ---- 橫式主版面：功能在左、圖面在右 ---- */
+/* ---- 主版面：橫式左面板右地圖、直式上下不擁擠 ---- */
 .app{display:flex;flex-direction:row;width:100%;height:100%}
-.sheet{position:relative;z-index:700;flex:0 0 clamp(215px,34vw,310px);width:clamp(215px,34vw,310px);height:100%;
+.sheet{position:relative;z-index:700;flex:0 0 clamp(245px,35vw,340px);width:clamp(245px,35vw,340px);height:100%;
   border-top:0;border-bottom:0;border-left:0;border-right:1px solid var(--border);
-  display:flex;flex-direction:column;padding:8px 9px calc(8px + env(safe-area-inset-bottom));min-width:0}
+  display:flex;flex-direction:column;padding:8px 9px calc(8px + env(safe-area-inset-bottom));min-width:0;transition:max-height .24s ease}
 .map-wrap{position:relative;flex:1 1 auto;height:100%;min-width:0;min-height:0}
 #map{position:absolute;inset:0;background:#0b1220}
+
+@media (orientation:portrait) and (max-width:639px){
+  .app{flex-direction:column}
+  .map-wrap{flex:1 1 52%;width:100%;height:auto;min-height:210px}
+  .sheet{flex:1 1 48%;width:100%;height:auto;max-height:60dvh;border-right:0;border-top:1px solid var(--border);border-radius:16px 16px 0 0}
+  .sheet.collapsed{flex:0 0 auto;max-height:none}
+  .sheet.collapsed .tab-body{display:none}
+}
 
 .leaflet-container{font-family:inherit}
 .leaflet-control-attribution{background:var(--panel)!important;color:var(--sub)!important;font-size:8px!important;border-radius:6px 0 0 0;padding:1px 4px!important}
@@ -77,7 +85,7 @@ input,select{font:inherit;color:var(--text)}
 .av{display:grid;place-items:center;border-radius:50%;background:var(--c,#3b82f6);color:#fff;font-weight:800;border:1.5px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.35)}
 .av.off{filter:grayscale(.8);opacity:.7}
 
-/* ---- 導航指引條（導航王式轉向 + 剩餘資訊） ---- */
+/* ---- 導航指引條 ---- */
 .nav-banner{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:13px;
   background:linear-gradient(135deg,rgba(15,23,42,.95),rgba(3,105,161,.94));color:#fff;border:1px solid rgba(125,211,252,.45);box-shadow:var(--shadow)}
 .nav-maneuver{width:34px;height:34px;border-radius:10px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:18px;font-weight:800;flex:none}
@@ -127,7 +135,11 @@ input,select{font:inherit;color:var(--text)}
 .fam-icon .av{width:30px;height:30px;font-size:13px;margin:0}
 .fam-icon .lbl{position:absolute;left:50%;top:33px;transform:translateX(-50%);white-space:nowrap;font-size:10px;font-weight:700;padding:1px 6px;border-radius:99px;background:var(--panel-solid);color:var(--text);box-shadow:0 2px 6px rgba(0,0,0,.3);border:1px solid var(--border)}
 
-/* ---- 左側功能面板內容 ---- */
+/* ---- 面板內容 ---- */
+.top-strip{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
+.acct-badge{display:flex;align-items:center;gap:5px;font-size:11px;font-weight:600;padding:4px 8px;border-radius:999px;background:var(--card);border:1px solid var(--border);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.acct-dot{width:7px;height:7px;border-radius:50%;background:var(--warn);flex:none}
+.acct-dot.ok{background:var(--ok)}
 .actions{display:flex;gap:6px}
 .btn-main{flex:1;height:38px;border:0;border-radius:12px;color:#fff;font-size:13.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:6px;
   background:linear-gradient(135deg,#2563eb,#0ea5e9);box-shadow:0 6px 16px rgba(37,99,235,.35)}
@@ -148,7 +160,7 @@ input,select{font:inherit;color:var(--text)}
 .metric span{font-size:10px;color:var(--sub)}
 .row{display:flex;flex-wrap:wrap;gap:5px}
 .row>*{min-width:0;flex:1 1 86px}
-input[type=text],input[type=number],input[type=url],input:not([type]),select{width:100%;padding:7px 9px;font-size:12.5px;border-radius:10px;border:1px solid var(--border);background:var(--card);outline:none}
+input[type=text],input[type=number],input[type=url],input[type=email],input:not([type]),select{width:100%;padding:7px 9px;font-size:12.5px;border-radius:10px;border:1px solid var(--border);background:var(--card);outline:none}
 input:focus,select:focus{border-color:var(--accent)}
 input:disabled,select:disabled{opacity:.55}
 .status{text-align:center;font-size:11px;color:var(--sub);min-height:15px;line-height:1.35}
@@ -190,6 +202,13 @@ input:disabled,select:disabled{opacity:.55}
 .fcard.muted{opacity:.5}
 .empty{text-align:center;color:var(--sub);font-size:11.5px;padding:12px 6px;line-height:1.55}
 
+/* ---- 聊天室樣式 ---- */
+.chat-list{display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto;padding:7px;border-radius:10px;background:var(--bg);border:1px solid var(--border)}
+.chat-msg{padding:6px 9px;border-radius:10px;background:var(--card2);border:1px solid var(--border);font-size:11.5px;line-height:1.4}
+.chat-msg.me{background:rgba(56,189,248,.16);border-color:rgba(56,189,248,.38);align-self:flex-end;max-width:92%}
+.chat-meta{font-size:10px;color:var(--sub);margin-bottom:2px}
+.chat-pin{margin-top:4px;padding:3px 7px;border-radius:7px;border:1px solid var(--border);background:var(--card);font-size:10.5px;font-weight:600}
+
 .toast{position:absolute;left:50%;bottom:calc(12px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:800;max-width:85%;padding:7px 13px;border-radius:12px;font-size:11.5px;font-weight:600;text-align:center;
   opacity:0;pointer-events:none;transition:opacity .25s;background:var(--panel-solid);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
 .toast.show{opacity:1}
@@ -203,8 +222,16 @@ input:disabled,select:disabled{opacity:.55}
 </head>
 <body>
 <div class="app" id="mainApp">
-  <!-- 左側：功能操作面板 -->
+  <!-- 面板：功能操作 -->
   <aside class="sheet glass" id="sheet">
+    <div class="top-strip">
+      <div class="acct-badge" id="acctBadge">
+        <span class="acct-dot" id="acctDot"></span>
+        <span id="acctText">未登入 Gmail</span>
+      </div>
+      <button class="btn" id="btnCollapse" type="button">收合</button>
+    </div>
+
     <div class="actions">
       <button class="btn-main" id="btn" type="button"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
       <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）" type="button">
@@ -216,13 +243,13 @@ input:disabled,select:disabled{opacity:.55}
     <nav class="tabs" id="tabs">
       <button class="tab on" data-tab="track" type="button"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
       <button class="tab" data-tab="nav" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
+      <button class="tab" data-tab="chat" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>聊天<span class="badge" id="chatBadge" hidden>0</span></button>
       <button class="tab" data-tab="family" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>好友<span class="badge" id="famBadge" hidden>0</span></button>
-      <button class="tab" data-tab="cam" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
       <button class="tab" data-tab="set" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
     </nav>
 
     <div class="tab-body" id="tabBody">
-      <!-- 定位 -->
+      <!-- 1. 定位 -->
       <section class="pane" id="pane-track">
         <div class="grid3">
           <div class="metric"><b id="mDist">0.00</b><span>里程 km</span></div>
@@ -242,7 +269,7 @@ input:disabled,select:disabled{opacity:.55}
         <div class="status" id="status">準備就緒（同房間代碼可互看）</div>
       </section>
 
-      <!-- 導航 -->
+      <!-- 2. 導航 -->
       <section class="pane" id="pane-nav" hidden>
         <div class="card">
           <div class="row" style="margin-bottom:6px">
@@ -264,17 +291,29 @@ input:disabled,select:disabled{opacity:.55}
         </div>
       </section>
 
-      <!-- 好友 -->
+      <!-- 3. 聊天室 -->
+      <section class="pane" id="pane-chat" hidden>
+        <div class="card">
+          <div class="chat-list" id="chatList"></div>
+          <div class="row" style="margin-top:7px">
+            <input id="chatInput" placeholder="輸入訊息…" maxlength="200">
+            <button class="btn primary" id="btnSendChat" type="button">發送</button>
+          </div>
+          <div class="btn-row" style="margin-top:6px">
+            <button class="btn" id="btnSendLocChat" type="button">📍 傳送座標</button>
+            <button class="btn danger" id="btnClearChat" type="button">清空訊息</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 4. 好友 + 測速 -->
       <section class="pane" id="pane-family" hidden>
         <div id="famList"></div>
         <div class="btn-row">
           <button class="btn" id="btnFitAll" type="button">看全部人</button>
           <button class="btn primary" id="btnCopyLineInvite" type="button">複製 LINE 邀請</button>
         </div>
-      </section>
-
-      <!-- 測速 -->
-      <section class="pane" id="pane-cam" hidden>
+        <div class="sec-t">測速照相管理</div>
         <div class="card">
           <div class="cam-count"><b id="camCount">0</b><span>個測速點</span><span class="hint" id="camSrc"></span></div>
           <div class="btn-row">
@@ -289,24 +328,49 @@ input:disabled,select:disabled{opacity:.55}
           <div class="row" id="urlRow" hidden style="margin-top:7px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo" type="button">載入</button></div>
           <div class="hint" id="camHelp" style="margin-top:7px"></div>
         </div>
+        <div class="sec-t">離我最近的測速點</div>
+        <div id="camNear"></div>
+      </section>
+
+      <!-- 5. Gmail 登入、各權限與系統設定 -->
+      <section class="pane" id="pane-set" hidden>
         <div class="card">
-          <div class="set-row"><div><b>測速照相提醒</b><small>前方有測速點時提醒</small></div><label class="sw"><input type="checkbox" data-key="camOn"><i></i></label></div>
+          <div class="sec-t" style="margin:0 0 5px">Gmail 登入</div>
+          <div class="row" style="margin-bottom:6px">
+            <input id="gmailInput" type="email" placeholder="yourname@gmail.com">
+            <button class="btn primary" id="btnGmailLogin" type="button">Gmail 登入</button>
+          </div>
+          <div id="gsiBtnArea" style="margin-bottom:6px"></div>
+          <div class="btn-row">
+            <button class="btn danger" id="btnGmailLogout" type="button">登出</button>
+          </div>
+          <div class="hint" style="margin-top:5px">填入 <code>GOOGLE_CLIENT_ID</code> 可啟用 Google 官方驗證彈窗。</div>
+        </div>
+
+        <div class="card">
+          <div class="sec-t" style="margin:0 0 2px">各權限設定</div>
+          <div class="set-row"><div><b>分享我的即時位置</b><small>關閉等同隱身不上傳</small></div><label class="sw"><input type="checkbox" data-key="permShareLoc"><i></i></label></div>
+          <div class="set-row"><div><b>分享我的行駛軌跡</b><small>顯示移動軌跡線</small></div><label class="sw"><input type="checkbox" data-key="permShareTrail"><i></i></label></div>
+          <div class="set-row"><div><b>聊天室互動權限</b><small>允許收發聊天訊息</small></div><label class="sw"><input type="checkbox" data-key="permChat"><i></i></label></div>
+          <div class="set-row"><div><b>允許清除房間軌跡</b><small>關閉時禁止清除雲端軌跡</small></div><label class="sw"><input type="checkbox" data-key="permClearCloud"><i></i></label></div>
+          <div id="memberPermBox" style="margin-top:4px"></div>
+        </div>
+
+        <div class="card">
+          <div class="sec-t" style="margin:0 0 2px">測速提醒設定</div>
+          <div class="set-row"><div><b>測速照相提醒</b></div><label class="sw"><input type="checkbox" data-key="camOn"><i></i></label></div>
           <div class="set-row"><div><b>語音播報</b></div><label class="sw"><input type="checkbox" data-key="camVoice"><i></i></label></div>
           <div class="set-row"><div><b>嗶聲（越近越急促）</b></div><label class="sw"><input type="checkbox" data-key="camBeep"><i></i></label></div>
-          <div class="set-row"><div><b>震動</b><small>iPhone 不支援網頁震動</small></div><label class="sw"><input type="checkbox" data-key="camVibrate"><i></i></label></div>
+          <div class="set-row"><div><b>震動</b></div><label class="sw"><input type="checkbox" data-key="camVibrate"><i></i></label></div>
           <div class="set-row"><div><b>提醒距離</b></div><div class="seg" data-key="camDist"><button data-v="auto">自動</button><button data-v="300">300</button><button data-v="500">500</button><button data-v="1000">1000</button></div></div>
           <div class="set-row"><div><b>超速容許值</b></div><div class="seg" data-key="camTol"><button data-v="0">0</button><button data-v="5">+5</button><button data-v="10">+10</button></div></div>
           <div class="set-row"><div><b>依方向過濾</b></div><label class="sw"><input type="checkbox" data-key="camDirFilter"><i></i></label></div>
           <div class="set-row"><div><b>地圖顯示測速點</b></div><label class="sw"><input type="checkbox" data-key="camShow"><i></i></label></div>
           <div class="btn-row" style="margin-top:6px"><button class="btn" id="btnTest" type="button">測試提醒</button></div>
         </div>
-        <div class="sec-t">離我最近的測速點</div>
-        <div id="camNear"></div>
-      </section>
 
-      <!-- 設定 -->
-      <section class="pane" id="pane-set" hidden>
         <div class="card">
+          <div class="sec-t" style="margin:0 0 2px">地圖與 GPS 設定</div>
           <div class="set-row"><div><b>主題</b></div><div class="seg" data-key="theme"><button data-v="auto">自動</button><button data-v="dark">深色</button><button data-v="light">淺色</button></div></div>
           <div class="set-row"><div><b>GPS 平滑濾波</b></div><label class="sw"><input type="checkbox" data-key="smooth"><i></i></label></div>
           <div class="set-row"><div><b>精度過濾</b></div><div class="seg" data-key="accLimit"><button data-v="0">關</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="100">100</button></div></div>
@@ -314,13 +378,14 @@ input:disabled,select:disabled{opacity:.55}
           <div class="set-row"><div><b>螢幕恆亮</b></div><label class="sw"><input type="checkbox" data-key="keepAwake"><i></i></label></div>
           <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
         </div>
+
         <div class="btn-row"><button class="btn" id="btnCSV" type="button">匯出 CSV</button><button class="btn danger" id="btnClearCloud" type="button">清除雲端軌跡</button></div>
         <div class="hint">地圖 © OpenStreetMap © Esri・路線 © OSRM。測速點僅供參考。</div>
       </section>
     </div>
   </aside>
 
-  <!-- 右側：地圖畫面 -->
+  <!-- 地圖畫面 -->
   <main class="map-wrap" id="mapWrap">
     <div id="map"></div>
 
@@ -391,9 +456,11 @@ input:disabled,select:disabled{opacity:.55}
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 'use strict';
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
+const GOOGLE_CLIENT_ID = "";
 const DEFAULT_ROOM_CODE = "family888";
 const SAFE_PLACES = [];
 
@@ -411,10 +478,16 @@ const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4','#ec
 
 const DEF = {
   theme:'dark', mapStyle:'voyager', smooth:true, accLimit:60, autoZoom:true, keepAwake:true, showTrail:true,
-  camOn:true, camVoice:true, camBeep:true, camVibrate:true, camDist:'auto', camTol:0, camDirFilter:false, camShow:true, mute:false
+  camOn:true, camVoice:true, camBeep:true, camVibrate:true, camDist:'auto', camTol:0, camDirFilter:false, camShow:true, mute:false,
+  permShareLoc:true, permShareTrail:true, permChat:true, permClearCloud:true
 };
 const S = Object.assign({}, DEF, store.get('gps_settings_v2', {}));
 const saveS = () => store.set('gps_settings_v2', S);
+
+let gmailUser = store.get('gps_gmail_user', null);
+let chatMsgs = store.get('gps_chat_msgs', []);
+let memberPerms = store.get('gps_member_perms', {});
+let unreadChat = 0;
 
 const R_EARTH = 6371000, rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
 function dist(lat1, lng1, lat2, lng2){
@@ -550,9 +623,146 @@ function onSetting(key){
   if (key === 'theme') applyTheme();
   else if (key === 'camShow') renderCams();
   else if (key === 'showTrail' && trailLine){
-    trailGlow.setLatLngs(S.showTrail ? myPath : []); trailLine.setLatLngs(S.showTrail ? myPath : []);
+    const show = S.showTrail && S.permShareTrail;
+    trailGlow.setLatLngs(show ? myPath : []); trailLine.setLatLngs(show ? myPath : []);
+  } else if (key === 'permShareTrail' && trailLine){
+    const show = S.showTrail && S.permShareTrail;
+    trailGlow.setLatLngs(show ? myPath : []); trailLine.setLatLngs(show ? myPath : []);
   } else if (key === 'camOn' && !S.camOn) setActive(null);
   else if (key === 'smooth') kal.reset();
+}
+
+/* ================= Gmail 登入與權限管理 ================= */
+function renderGmailAccount(){
+  const dot = $('acctDot'), txt = $('acctText');
+  if (gmailUser && gmailUser.email){
+    dot.classList.add('ok');
+    txt.textContent = `${gmailUser.name || gmailUser.email.split('@')[0]}・${gmailUser.email}`;
+    $('gmailInput').value = gmailUser.email;
+    if (!$('name').value.trim()){
+      const n = gmailUser.name || gmailUser.email.split('@')[0];
+      $('name').value = n;
+      store.setRaw('gps_name', n);
+    }
+  } else {
+    dot.classList.remove('ok');
+    txt.textContent = '未登入 Gmail';
+  }
+  store.set('gps_gmail_user', gmailUser);
+}
+function loginGmailManual(){
+  const email = $('gmailInput').value.trim();
+  if (!email || !/@gmail\.com$/i.test(email)){
+    toast('請輸入有效的 @gmail.com 帳號');
+    return;
+  }
+  const nick = cleanName($('name').value) || email.split('@')[0];
+  gmailUser = { email, name: nick, verified: false };
+  renderGmailAccount();
+  renderMemberPerms();
+  toast(`已使用 ${email} 登入`);
+}
+function logoutGmail(){
+  gmailUser = null;
+  renderGmailAccount();
+  toast('已登出 Gmail');
+}
+function getMemberPerm(name){
+  if (!memberPerms[name]) memberPerms[name] = { canSee: true, canChat: true };
+  return memberPerms[name];
+}
+function renderMemberPerms(){
+  const box = $('memberPermBox');
+  const names = famData.map(f => f.name);
+  if (!names.length){
+    box.innerHTML = '<div class="hint" style="margin-top:4px">加入房間成員後，可在此逐一設定看位置與聊天權限。</div>';
+    return;
+  }
+  box.innerHTML = names.map(n => {
+    const mp = getMemberPerm(n);
+    return `<div class="set-row">
+      <div><b>${esc(n)}</b><small>看位置：${mp.canSee ? '允許' : '禁止'}・聊天：${mp.canChat ? '允許' : '禁止'}</small></div>
+      <div style="display:flex;gap:4px">
+        <button class="btn" data-mp-loc="${esc(n)}" type="button">位置</button>
+        <button class="btn" data-mp-chat="${esc(n)}" type="button">聊天</button>
+      </div>
+    </div>`;
+  }).join('');
+  box.querySelectorAll('[data-mp-loc]').forEach(b => b.onclick = () => {
+    const mp = getMemberPerm(b.dataset.mpLoc); mp.canSee = !mp.canSee;
+    store.set('gps_member_perms', memberPerms); renderMemberPerms(); famData.forEach(paintFam);
+  });
+  box.querySelectorAll('[data-mp-chat]').forEach(b => b.onclick = () => {
+    const mp = getMemberPerm(b.dataset.mpChat); mp.canChat = !mp.canChat;
+    store.set('gps_member_perms', memberPerms); renderMemberPerms();
+  });
+}
+
+/* ================= 聊天室功能 ================= */
+function renderChat(){
+  const list = $('chatList');
+  if (!chatMsgs.length){
+    list.innerHTML = '<div class="empty">尚無聊天訊息，發送第一則訊息吧！</div>';
+    return;
+  }
+  const meN = cleanName($('name').value) || '我';
+  list.innerHTML = chatMsgs.map(m => `
+    <div class="chat-msg ${m.sender === meN ? 'me' : ''}">
+      <div class="chat-meta">${esc(m.sender)}・${esc(m.time)}</div>
+      <div>${esc(m.text)}</div>
+      ${m.lat != null ? `<button class="chat-pin" data-pin="${m.lat},${m.lng}" type="button">在地圖查看座標</button>` : ''}
+    </div>
+  `).join('');
+  list.querySelectorAll('[data-pin]').forEach(btn => btn.onclick = () => {
+    const [lat, lng] = btn.dataset.pin.split(',').map(Number);
+    if (map){ setFollow(false); map.setView([lat, lng], 16); }
+    toast('已定位到分享座標');
+  });
+  list.scrollTop = list.scrollHeight;
+}
+async function sendChatMsg(text, coords = null){
+  if (!S.permChat){ toast('目前權限設定已關閉聊天室'); return; }
+  const sender = cleanName($('name').value) || (gmailUser && gmailUser.email ? gmailUser.email.split('@')[0] : '我');
+  const mp = getMemberPerm(sender);
+  if (!mp.canChat){ toast('此帳號已被設定禁止聊天'); return; }
+  const body = String(text || '').trim();
+  if (!body && !coords) return;
+  const item = {
+    sender,
+    text: body || `📍 分享座標：${coords.lat.toFixed(5)}, ${coords.lng.toFixed(5)}`,
+    time: new Date().toLocaleTimeString('zh-TW', {hour12:false, hour:'2-digit', minute:'2-digit'}),
+    lat: coords ? coords.lat : null,
+    lng: coords ? coords.lng : null
+  };
+  chatMsgs.push(item);
+  if (chatMsgs.length > 200) chatMsgs.shift();
+  store.set('gps_chat_msgs', chatMsgs);
+  renderChat();
+  if (fbOK()){
+    try{
+      await fetch(`${FIREBASE_URL}/${roomPath()}/chat.json`, {method:'POST', body:JSON.stringify(item)});
+    }catch(e){}
+  }
+}
+async function syncChatFromCloud(){
+  if (!fbOK() || !S.permChat) return;
+  try{
+    const res = await fetch(`${FIREBASE_URL}/${roomPath()}/chat.json?orderBy="$key"&limitToLast=50`);
+    const data = await res.json();
+    if (!data || typeof data !== 'object') return;
+    const arr = Object.values(data);
+    if (arr.length > chatMsgs.length){
+      const added = arr.slice(chatMsgs.length);
+      chatMsgs = arr.slice(-200);
+      store.set('gps_chat_msgs', chatMsgs);
+      if (curTab !== 'chat'){
+        unreadChat += added.length;
+        const b = $('chatBadge'); b.hidden = false; b.textContent = unreadChat;
+      } else {
+        renderChat();
+      }
+    }
+  }catch(e){}
 }
 
 function initMap(){
@@ -631,13 +841,7 @@ async function fetchOsrmRoute(fromPt, toPt, fitOnce = false){
     routeSteps = (route.legs?.[0]?.steps || []).map(st => {
       const m = maneuverInfo(st);
       const loc = st?.maneuver?.location;
-      return {
-        arrow: m.arrow,
-        text: m.text,
-        dist: st.distance || 0,
-        lat: loc ? loc[1] : null,
-        lng: loc ? loc[0] : null
-      };
+      return { arrow: m.arrow, text: m.text, dist: st.distance || 0, lat: loc ? loc[1] : null, lng: loc ? loc[0] : null };
     });
     const nextStep = routeSteps.find(s => s.dist > 15) || routeSteps[0];
     if (nextStep){
@@ -659,10 +863,7 @@ async function fetchOsrmRoute(fromPt, toPt, fitOnce = false){
     } else {
       listEl.hidden = true;
     }
-    if (fitOnce){
-      setFollow(false);
-      map.fitBounds(coords, {padding:[45, 45], maxZoom:17});
-    }
+    if (fitOnce){ setFollow(false); map.fitBounds(coords, {padding:[45, 45], maxZoom:17}); }
   }catch(e){
     const d = dist(fromPt.lat, fromPt.lng, toPt.lat, toPt.lng);
     const brg = bearing(fromPt.lat, fromPt.lng, toPt.lat, toPt.lng);
@@ -688,9 +889,7 @@ async function searchPlace(){
     if (!Array.isArray(list) || !list.length){ toast('找不到該地點，請改用「緯度,經度」或「Google 導航」', 4000); return; }
     const hit = list[0];
     startNavWithCoords(parseFloat(hit.lat), parseFloat(hit.lon), q);
-  }catch(e){
-    toast('地點搜尋失敗，請直接輸入緯度,經度', 4000);
-  }
+  }catch(e){ toast('地點搜尋失敗，請直接輸入緯度,經度', 4000); }
 }
 function startNavWithCoords(lat, lng, name){
   navTarget = {lat, lng, name: (name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`).trim()};
@@ -712,8 +911,7 @@ function clearNav(){
   store.set('gps_nav_target', null);
   if (navLayer) navLayer.clearLayers();
   navDestMarker = null; navLine = null; navOutline = null;
-  $('navBanner').hidden = true;
-  $('navSteps').hidden = true;
+  $('navBanner').hidden = true; $('navSteps').hidden = true;
   $('navInfo').textContent = '已清除目的地。';
 }
 function openGoogleMaps(){
@@ -746,16 +944,14 @@ function updateNavUI(fitOnce = false){
   const lp = store.get('gps_last_pos', null);
   const fromPt = me || lp || (map ? {lat:map.getCenter().lat, lng:map.getCenter().lng} : null);
   if (!fromPt){
-    $('navArrow').textContent = '🏁';
-    $('navTitle').textContent = navTarget.name;
+    $('navArrow').textContent = '🏁'; $('navTitle').textContent = navTarget.name;
     $('navSub').textContent = `${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}`;
     return;
   }
   const now = Date.now();
   const movedEnough = !lastRouteFrom || dist(lastRouteFrom.lat, lastRouteFrom.lng, fromPt.lat, fromPt.lng) > 25;
   if (fitOnce || movedEnough || (now - lastRouteFetch > 12000)){
-    lastRouteFetch = now;
-    lastRouteFrom = {lat:fromPt.lat, lng:fromPt.lng};
+    lastRouteFetch = now; lastRouteFrom = {lat:fromPt.lat, lng:fromPt.lng};
     fetchOsrmRoute(fromPt, navTarget, fitOnce);
   }
 }
@@ -775,7 +971,8 @@ function updateMeMarker(lat, lng, acc){
   }
   meMarker.setLatLng(ll); meAcc.setLatLng(ll).setRadius(Math.max(acc || 5, 3));
   myPath.push(ll); if (myPath.length > 4000) myPath.splice(0, 500);
-  if (S.showTrail){ trailGlow.setLatLngs(myPath); trailLine.setLatLngs(myPath); }
+  const show = S.showTrail && S.permShareTrail;
+  trailGlow.setLatLngs(show ? myPath : []); trailLine.setLatLngs(show ? myPath : []);
   const el = meMarker.getElement();
   if (el){
     el.classList.toggle('has-heading', gps.heading != null);
@@ -1136,8 +1333,7 @@ function setActive(c, d, look){
   const over = !!(lim && kmh > lim + S.camTol);
   camState.active = {c, d, look, over};
   if (!camState.warned[c.id]){
-    camState.warned[c.id] = now;
-    camState.lastOver = now;
+    camState.warned[c.id] = now; camState.lastOver = now;
     speak(`前方${voiceDist(d)}，有測速照相${lim ? '，限速' + lim : ''}${over ? '，您已超速' : ''}`); vibrate([200, 100, 200]); beep(988, .16);
   }
   if (d <= 180 && !camState.near[c.id]){
@@ -1194,12 +1390,14 @@ async function upload(lat, lng, c, ts){
   const dev = cleanName($('name').value) || '我', room = getRoom();
   const payload = {lat, lng, accuracy:Math.round(c.accuracy), speed:gps.speed, heading:gps.heading, ts:now, time:new Date().toLocaleTimeString('zh-TW', {hour12:false})};
   if (myRecords.length < 20000) myRecords.push({device:dev, ...payload});
-  if (isGhost){ $('status').textContent = `👻 隱身中 (${payload.time})`; lastSentStatusLocked = true; return; }
+  if (isGhost || !S.permShareLoc){ $('status').textContent = `👻 隱身/不分享中 (${payload.time})`; lastSentStatusLocked = true; return; }
   if (!fbOK()){ lastSentStatusLocked = false; return; }
   try{
     const e = encodeURIComponent(dev);
     await fetch(`${FIREBASE_URL}/${roomPath()}/latest/${e}.json`, {method:'PUT', body:JSON.stringify(payload)});
-    await fetch(`${FIREBASE_URL}/${roomPath()}/trails/${e}.json`, {method:'POST', body:JSON.stringify([lat, lng])});
+    if (S.permShareTrail){
+      await fetch(`${FIREBASE_URL}/${roomPath()}/trails/${e}.json`, {method:'POST', body:JSON.stringify([lat, lng])});
+    }
     $('status').textContent = `✔ 已同步「${room}」(${payload.time})`; lastSentStatusLocked = true;
     setTimeout(() => lastSentStatusLocked = false, 4000);
     syncFamily();
@@ -1237,6 +1435,7 @@ async function syncFamily(){
     famData = names.filter(n => fam[n] && fam[n].info).map(n => fam[n]);
     famData.forEach(f => paintFam(f));
     renderFamily();
+    renderMemberPerms();
   }catch(e){}
 }
 function removeFam(n){
@@ -1245,7 +1444,8 @@ function removeFam(n){
 function paintFam(f){
   const info = f.info, pos = [info.lat, info.lng], name = f.name;
   f.online = (Date.now() - info.ts) < 90000;
-  const hidden = !!hiddenFriends[name];
+  const mp = getMemberPerm(name);
+  const hidden = !!hiddenFriends[name] || !mp.canSee;
   if (!stayTracker[name] || dist(stayTracker[name].lat, stayTracker[name].lng, info.lat, info.lng) > 25)
     stayTracker[name] = {lat:info.lat, lng:info.lng, sinceTs:info.ts || Date.now()};
   f.stay = fmtStay(Date.now() - stayTracker[name].sinceTs);
@@ -1266,7 +1466,7 @@ function fmtStay(ms){
 function renderFamily(){
   const on = famData.filter(f => f.online).length;
   const badge = $('famBadge'); badge.hidden = !famData.length; badge.textContent = on;
-  $('chips').innerHTML = famData.map(f => `<div class="chip glass ${hiddenFriends[f.name] ? 'muted' : ''}" data-n="${esc(f.name)}"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div>${esc(f.name)} <small>${f.online ? '在線' : '離線'}</small></div>`).join('');
+  $('chips').innerHTML = famData.map(f => `<div class="chip glass ${hiddenFriends[f.name] || !getMemberPerm(f.name).canSee ? 'muted' : ''}" data-n="${esc(f.name)}"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div>${esc(f.name)} <small>${f.online ? '在線' : '離線'}</small></div>`).join('');
   $('chips').querySelectorAll('.chip').forEach(el => el.onclick = () => focusFam(el.dataset.n));
   const box = $('famList');
   if (!fbOK()){ box.innerHTML = '<div class="empty">尚未設定 Firebase 網址，目前僅本機定位與測速。</div>'; return; }
@@ -1274,7 +1474,8 @@ function renderFamily(){
   box.innerHTML = famData.map(f => {
     const d = me ? fmtDist(dist(me.lat, me.lng, f.info.lat, f.info.lng)) : '';
     const sp = f.info.speed != null ? Math.round(f.info.speed * 3.6) + ' km/h' : '';
-    return `<div class="fcard ${hiddenFriends[f.name] ? 'muted' : ''}" data-n="${esc(f.name)}" style="margin-bottom:6px"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div><div class="t">${esc(f.name)}<small>${f.online ? '在線' : '離線'}・${f.stay}${sp ? '・' + sp : ''}</small></div><div class="d">${d}</div><button class="eye" data-eye="${esc(f.name)}" title="顯示/隱藏"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`;
+    const muted = !!hiddenFriends[f.name] || !getMemberPerm(f.name).canSee;
+    return `<div class="fcard ${muted ? 'muted' : ''}" data-n="${esc(f.name)}" style="margin-bottom:6px"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div><div class="t">${esc(f.name)}<small>${f.online ? '在線' : '離線'}・${f.stay}${sp ? '・' + sp : ''}</small></div><div class="d">${d}</div><button class="eye" data-eye="${esc(f.name)}" title="顯示/隱藏"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`;
   }).join('');
   box.querySelectorAll('.fcard').forEach(el => el.onclick = ev => { if (ev.target.closest('.eye')) return; focusFam(el.dataset.n); });
   box.querySelectorAll('.eye').forEach(el => el.onclick = () => { const n = el.dataset.eye; hiddenFriends[n] = !hiddenFriends[n]; store.set('gps_hidden_friends', hiddenFriends); famData.forEach(paintFam); renderFamily(); });
@@ -1286,7 +1487,7 @@ function focusFam(n){
 }
 function fitAll(){
   if (!map) return;
-  const pts = famData.filter(f => !hiddenFriends[f.name]).map(f => [f.info.lat, f.info.lng]);
+  const pts = famData.filter(f => !hiddenFriends[f.name] && getMemberPerm(f.name).canSee).map(f => [f.info.lat, f.info.lng]);
   if (me) pts.push([me.lat, me.lng]);
   if (!pts.length){ toast('目前沒有可顯示的位置'); return; }
   setFollow(false); map.fitBounds(pts, {padding:[50, 50], maxZoom:17});
@@ -1317,6 +1518,7 @@ function exportCSV(){
   download(`gps_${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'));
 }
 async function clearCloud(){
+  if (!S.permClearCloud){ toast('目前權限設定禁止清除雲端軌跡'); return; }
   const room = getRoom();
   if (!confirm(`確定清除房間「${room}」的軌跡紀錄？`)) return;
   if (fbOK()){ try{ await fetch(`${FIREBASE_URL}/${roomPath()}.json`, {method:'DELETE'}); }catch(e){} }
@@ -1331,13 +1533,20 @@ async function clearCloud(){
 let curTab = 'track';
 function paintSheet(){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === curTab));
-  ['track', 'nav', 'family', 'cam', 'set'].forEach(k => $('pane-' + k).hidden = (k !== curTab));
-  if (curTab === 'cam') updateNear();
+  ['track', 'nav', 'chat', 'family', 'set'].forEach(k => $('pane-' + k).hidden = (k !== curTab));
+  if (curTab === 'family') updateNear();
+  if (curTab === 'chat'){ unreadChat = 0; $('chatBadge').hidden = true; renderChat(); }
+  if (curTab === 'set'){ renderGmailAccount(); renderMemberPerms(); }
 }
 document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
   curTab = t.dataset.tab;
   paintSheet();
 });
+$('btnCollapse').onclick = () => {
+  const col = $('sheet').classList.toggle('collapsed');
+  $('btnCollapse').textContent = col ? '展開' : '收合';
+  if (map) setTimeout(() => map.invalidateSize({pan:false}), 250);
+};
 $('btn').onclick = () => { unlockAudio(); watchId === null ? startTrack() : stopTrack(); };
 $('ghostBtn').onclick = toggleGhost;
 $('fabFollow').onclick = recenter;
@@ -1347,7 +1556,7 @@ $('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); update
 $('btnSearchPlace').onclick = searchPlace;
 $('destName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); searchPlace(); } });
 $('btnStartNav').onclick = startNavFromInput;
-$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; toast('請在右側地圖點選目的地', 3500); };
+$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; toast('請在地圖點選目的地', 3500); };
 $('btnNavToFriend').onclick = () => {
   if (!famData.length){ toast('目前房間內沒有其他好友'); return; }
   const f = famData[0];
@@ -1357,6 +1566,17 @@ $('btnOpenGmap').onclick = openGoogleMaps;
 $('btnOpenGmapTop').onclick = openGoogleMaps;
 $('btnClearNav').onclick = clearNav;
 $('btnStopNavTop').onclick = clearNav;
+$('btnSendChat').onclick = () => { sendChatMsg($('chatInput').value); $('chatInput').value = ''; };
+$('chatInput').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); sendChatMsg($('chatInput').value); $('chatInput').value = ''; } });
+$('btnSendLocChat').onclick = () => {
+  const pt = me || store.get('gps_last_pos', null);
+  if (!pt){ toast('尚無可用座標，請先開始定位'); return; }
+  sendChatMsg('', pt);
+  toast('已傳送座標到聊天室');
+};
+$('btnClearChat').onclick = () => { chatMsgs = []; store.set('gps_chat_msgs', []); renderChat(); toast('已清空訊息'); };
+$('btnGmailLogin').onclick = loginGmailManual;
+$('btnGmailLogout').onclick = logoutGmail;
 $('btnFitAll').onclick = fitAll;
 $('btnCopyLineInvite').onclick = copyLineInvite;
 $('btnImport').onclick = () => $('fileCam').click();
@@ -1367,7 +1587,7 @@ $('btnMark').onclick = () => {
   if (!me){ toast('請先開始定位'); return; }
   openCamModal(me.lat, me.lng, gps.speed > 2.5 ? gps.heading : null);
 };
-$('btnPick').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } addMode = true; toast('請在右側地圖點選測速點', 3500); };
+$('btnPick').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } addMode = true; toast('請在地圖點選測速點', 3500); };
 $('btnExport').onclick = exportCams;
 $('btnClearCam').onclick = () => {
   if (!CAMS.length) return;
@@ -1381,7 +1601,7 @@ $('btnCSV').onclick = exportCSV;
 $('btnClearCloud').onclick = clearCloud;
 $('room').addEventListener('change', () => {
   store.setRaw('gps_room', getRoom());
-  Object.keys(fam).forEach(removeFam); famData = []; lastTrailFetch = 0; syncFamily();
+  Object.keys(fam).forEach(removeFam); famData = []; lastTrailFetch = 0; syncFamily(); syncChatFromCloud();
 });
 document.addEventListener('click', e => { if (!e.target.closest('.fabwrap')) $('layerPop').hidden = true; });
 
@@ -1402,14 +1622,36 @@ initMap();
 applyTheme();
 updateSoundFab();
 loadCams();
+renderGmailAccount();
+renderMemberPerms();
+renderChat();
 paintSheet();
 updateSignal(null);
 updateSpeedo();
 renderFamily();
 updateNavUI(false);
 syncFamily();
+syncChatFromCloud();
 setInterval(syncFamily, 5000);
-setInterval(() => { if (curTab === 'cam') updateNear(); if (famData.length && curTab === 'family') renderFamily(); }, 3000);
+setInterval(syncChatFromCloud, 5000);
+setInterval(() => { if (curTab === 'family') updateNear(); if (famData.length && curTab === 'family') renderFamily(); }, 3000);
+
+window.addEventListener('load', () => {
+  if (GOOGLE_CLIENT_ID && window.google?.accounts?.id){
+    google.accounts.id.initialize({
+      client_id: GOOGLE_CLIENT_ID,
+      callback: resp => {
+        try{
+          const p = JSON.parse(atob(resp.credential.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));
+          gmailUser = { email:p.email, name:p.name || p.email.split('@')[0], verified:true };
+          renderGmailAccount(); renderMemberPerms();
+          toast(`Google 驗證成功：${gmailUser.email}`);
+        }catch(e){ toast('Google 登入解析失敗'); }
+      }
+    });
+    google.accounts.id.renderButton($('gsiBtnArea'), { theme:'outline', size:'medium' });
+  }
+});
 </script>
 </body>
 </html>
