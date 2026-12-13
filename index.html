@@ -241,19 +241,20 @@ input:disabled,select:disabled{opacity:.55}
       <section class="pane" id="pane-nav" hidden>
         <div class="card">
           <div class="row" style="margin-bottom:6px">
-            <input id="destName" placeholder="目的地名稱（選填）" maxlength="30">
+            <input id="destName" placeholder="輸入地點名稱或地址（如：中壢火車站）" maxlength="50">
+            <button class="btn" id="btnSearchPlace" type="button">搜尋</button>
           </div>
           <div class="row" style="margin-bottom:7px">
             <input id="destCoords" placeholder="緯度,經度（如 24.957,121.225）">
           </div>
           <div class="btn-row">
-            <button class="btn primary" id="btnStartNav">開始指引</button>
-            <button class="btn" id="btnPickDest">地圖點選</button>
-            <button class="btn" id="btnNavToFriend">導航到好友</button>
-            <button class="btn" id="btnOpenGmap">Google 導航</button>
-            <button class="btn danger" id="btnClearNav">清除</button>
+            <button class="btn primary" id="btnStartNav" type="button">開始指引</button>
+            <button class="btn" id="btnPickDest" type="button">地圖點選</button>
+            <button class="btn" id="btnNavToFriend" type="button">導航到好友</button>
+            <button class="btn" id="btnOpenGmap" type="button">Google 導航</button>
+            <button class="btn danger" id="btnClearNav" type="button">清除</button>
           </div>
-          <div class="hint" id="navInfo" style="margin-top:7px">尚未設定目的地。</div>
+          <div class="hint" id="navInfo" style="margin-top:7px">可輸入地名按「搜尋」、輸入座標，或按「Google 導航」開啟路線規劃。</div>
         </div>
       </section>
 
@@ -261,8 +262,8 @@ input:disabled,select:disabled{opacity:.55}
       <section class="pane" id="pane-family" hidden>
         <div id="famList"></div>
         <div class="btn-row">
-          <button class="btn" id="btnFitAll">看全部人</button>
-          <button class="btn primary" id="btnCopyLineInvite">複製 LINE 邀請</button>
+          <button class="btn" id="btnFitAll" type="button">看全部人</button>
+          <button class="btn primary" id="btnCopyLineInvite" type="button">複製 LINE 邀請</button>
         </div>
       </section>
 
@@ -271,15 +272,15 @@ input:disabled,select:disabled{opacity:.55}
         <div class="card">
           <div class="cam-count"><b id="camCount">0</b><span>個測速點</span><span class="hint" id="camSrc"></span></div>
           <div class="btn-row">
-            <button class="btn primary" id="btnImport">匯入檔案</button>
-            <button class="btn" id="btnUrl">網址載入</button>
-            <button class="btn" id="btnMark">標記目前</button>
-            <button class="btn" id="btnPick">地圖新增</button>
-            <button class="btn" id="btnExport">匯出</button>
-            <button class="btn danger" id="btnClearCam">清除</button>
+            <button class="btn primary" id="btnImport" type="button">匯入檔案</button>
+            <button class="btn" id="btnUrl" type="button">網址載入</button>
+            <button class="btn" id="btnMark" type="button">標記目前</button>
+            <button class="btn" id="btnPick" type="button">地圖新增</button>
+            <button class="btn" id="btnExport" type="button">匯出</button>
+            <button class="btn danger" id="btnClearCam" type="button">清除</button>
           </div>
           <input type="file" id="fileCam" hidden accept=".csv,.json,.geojson,.txt,text/csv,application/json">
-          <div class="row" id="urlRow" hidden style="margin-top:7px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo">載入</button></div>
+          <div class="row" id="urlRow" hidden style="margin-top:7px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo" type="button">載入</button></div>
           <div class="hint" id="camHelp" style="margin-top:7px"></div>
         </div>
         <div class="card">
@@ -291,7 +292,7 @@ input:disabled,select:disabled{opacity:.55}
           <div class="set-row"><div><b>超速容許值</b></div><div class="seg" data-key="camTol"><button data-v="0">0</button><button data-v="5">+5</button><button data-v="10">+10</button></div></div>
           <div class="set-row"><div><b>依方向過濾</b></div><label class="sw"><input type="checkbox" data-key="camDirFilter"><i></i></label></div>
           <div class="set-row"><div><b>地圖顯示測速點</b></div><label class="sw"><input type="checkbox" data-key="camShow"><i></i></label></div>
-          <div class="btn-row" style="margin-top:6px"><button class="btn" id="btnTest">測試提醒</button></div>
+          <div class="btn-row" style="margin-top:6px"><button class="btn" id="btnTest" type="button">測試提醒</button></div>
         </div>
         <div class="sec-t">離我最近的測速點</div>
         <div id="camNear"></div>
@@ -307,7 +308,7 @@ input:disabled,select:disabled{opacity:.55}
           <div class="set-row"><div><b>螢幕恆亮</b></div><label class="sw"><input type="checkbox" data-key="keepAwake"><i></i></label></div>
           <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
         </div>
-        <div class="btn-row"><button class="btn" id="btnCSV">匯出 CSV</button><button class="btn danger" id="btnClearCloud">清除雲端軌跡</button></div>
+        <div class="btn-row"><button class="btn" id="btnCSV" type="button">匯出 CSV</button><button class="btn danger" id="btnClearCloud" type="button">清除雲端軌跡</button></div>
         <div class="hint">地圖 © OpenStreetMap © Esri。測速點僅供參考。</div>
       </section>
     </div>
@@ -323,14 +324,14 @@ input:disabled,select:disabled{opacity:.55}
         <span id="sigTxt">GPS 未啟動</span>
       </div>
       <div class="fabs">
-        <button class="fab glass active" id="fabFollow" title="跟隨我的位置"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        <button class="fab glass active" id="fabFollow" title="跟隨我的位置" type="button"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
         <div class="fabwrap">
-          <button class="fab glass" id="fabLayer" title="地圖樣式"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+          <button class="fab glass" id="fabLayer" title="地圖樣式" type="button"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
           <div class="layer-pop glass" id="layerPop" hidden>
-            <button data-v="auto">自動</button><button data-v="voyager">街道</button><button data-v="dark">暗色</button><button data-v="sat">衛星</button><button data-v="osm">標準</button>
+            <button data-v="auto" type="button">自動</button><button data-v="voyager" type="button">街道</button><button data-v="dark" type="button">暗色</button><button data-v="sat" type="button">衛星</button><button data-v="osm" type="button">標準</button>
           </div>
         </div>
-        <button class="fab glass" id="fabSound" title="提醒聲音">
+        <button class="fab glass" id="fabSound" title="提醒聲音" type="button">
           <svg class="i s-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
           <svg class="i s-off" viewBox="0 0 24 24" hidden><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
         </button>
@@ -344,8 +345,8 @@ input:disabled,select:disabled{opacity:.55}
           <small id="navSub">剩餘 --・方向 --</small>
         </div>
         <div style="display:flex;gap:4px">
-          <button class="btn" id="btnOpenGmapTop">Google</button>
-          <button class="btn danger" id="btnStopNavTop">結束</button>
+          <button class="btn" id="btnOpenGmapTop" type="button">Google</button>
+          <button class="btn danger" id="btnStopNavTop" type="button">結束</button>
         </div>
       </div>
 
@@ -378,21 +379,17 @@ input:disabled,select:disabled{opacity:.55}
     <label>名稱／路段</label><input id="mcName" placeholder="例如：中山路與文化路口" maxlength="40">
     <label>限速 (km/h)</label><input id="mcLimit" type="number" inputmode="numeric" value="50" min="10" max="130">
     <label class="chk"><input type="checkbox" id="mcDir" checked> 只在這個行進方向提醒</label>
-    <div class="btn-row" style="justify-content:flex-end"><button class="btn" id="mcCancel">取消</button><button class="btn primary" id="mcSave">儲存</button></div>
+    <div class="btn-row" style="justify-content:flex-end"><button class="btn" id="mcCancel" type="button">取消</button><button class="btn primary" id="mcSave" type="button">儲存</button></div>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 'use strict';
-// ★ 填入你的 Firebase Realtime Database 網址（結尾不要加斜線）
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
-// ★ 預設房間代碼（也可直接在畫面上修改，或透過網址 ?room=房間代碼 帶入）
 const DEFAULT_ROOM_CODE = "family888";
-// ★ 可選：設定安全地點（到/離提醒），radius 為公尺
 const SAFE_PLACES = [];
 
-/* ================= 基礎工具 ================= */
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const store = {
@@ -412,7 +409,6 @@ const DEF = {
 const S = Object.assign({}, DEF, store.get('gps_settings_v2', {}));
 const saveS = () => store.set('gps_settings_v2', S);
 
-/* ================= 地理運算 ================= */
 const R_EARTH = 6371000, rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
 function dist(lat1, lng1, lat2, lng2){
   const p1 = rad(lat1), p2 = rad(lat2), dp = p2 - p1, dl = rad(lng2 - lng1);
@@ -443,7 +439,6 @@ class GeoKalman {
   }
 }
 
-/* ================= 狀態 ================= */
 let map = null, tileLayer = null, camLayer = null, famLayer = null, navLayer = null;
 let meMarker = null, meAcc = null, trailGlow = null, trailLine = null, alertRing = null;
 let navDestMarker = null, navLine = null, navTarget = null, pickDestMode = false;
@@ -464,7 +459,6 @@ let famData = [];
 let lastTrailFetch = 0;
 let lastSentStatusLocked = false;
 
-/* ================= 提示 / 聲音 ================= */
 let toastTimer;
 function toast(msg, ms = 2600){
   const t = $('toast'); t.textContent = msg; t.classList.add('show');
@@ -494,7 +488,6 @@ function speak(text){
 function vibrate(p){ if (S.camVibrate && !S.mute && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
 const voiceDist = d => d >= 950 ? `${(d / 1000).toFixed(1)}公里` : `${Math.max(50, Math.round(d / 50) * 50)}公尺`;
 
-/* ================= 設定 / 主題 / 地圖樣式 ================= */
 const ESRI_STREET = {
   url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
   o: { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
@@ -554,12 +547,11 @@ function onSetting(key){
   else if (key === 'smooth') kal.reset();
 }
 
-/* ================= 地圖初始化 ================= */
 function initMap(){
   if (map) return;
-  if (typeof window.L === 'undefined'){ toast('地圖元件載入失敗（需要網路），測速提醒仍可運作', 5000); return; }
+  if (typeof window.L === 'undefined'){ toast('地圖元件載入失敗（需要網路）', 5000); return; }
   const lp = store.get('gps_last_pos', null);
-  map = L.map('map', {zoomControl:false, preferCanvas:true}).setView(lp ? [lp.lat, lp.lng] : [25.033, 121.565], lp ? 16 : 13);
+  map = L.map('map', {zoomControl:false, preferCanvas:true}).setView(lp ? [lp.lat, lp.lng] : [24.957, 121.225], lp ? 16 : 13);
   L.control.zoom({position:'bottomright'}).addTo(map);
   map.attributionControl.setPrefix('Leaflet');
   camLayer = L.layerGroup().addTo(map);
@@ -602,6 +594,25 @@ function parseLatLng(str){
   if (isNaN(lat) || isNaN(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return null;
   return {lat, lng};
 }
+async function searchPlace(){
+  const q = $('destName').value.trim();
+  if (!q){ toast('請先輸入地點名稱或地址'); return; }
+  const ptDirect = parseLatLng(q);
+  if (ptDirect){ startNavWithCoords(ptDirect.lat, ptDirect.lng, q); return; }
+  toast('搜尋地點中…');
+  try{
+    const bias = me ? `&viewbox=${me.lng - 0.35},${me.lat + 0.35},${me.lng + 0.35},${me.lat - 0.35}` : '';
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&accept-language=zh-TW&q=${encodeURIComponent(q)}${bias}`;
+    const res = await fetch(url, {headers:{'Accept':'application/json'}});
+    const list = await res.json();
+    if (!Array.isArray(list) || !list.length){ toast('找不到該地點，請改用「緯度,經度」或「Google 導航」', 4000); return; }
+    const hit = list[0];
+    const lat = parseFloat(hit.lat), lng = parseFloat(hit.lon);
+    startNavWithCoords(lat, lng, q);
+  }catch(e){
+    toast('地點搜尋失敗，請直接輸入緯度,經度', 4000);
+  }
+}
 function startNavWithCoords(lat, lng, name){
   navTarget = {lat, lng, name: (name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`).trim()};
   $('destName').value = navTarget.name;
@@ -613,12 +624,19 @@ function startNavWithCoords(lat, lng, name){
     if (me) map.fitBounds([[me.lat, me.lng], [lat, lng]], {padding:[50, 50], maxZoom:17});
     else map.setView([lat, lng], 16);
   }
-  toast(`已設定導航目的地：${navTarget.name}`);
+  toast(`已設定目的地：${navTarget.name}`);
 }
 function startNavFromInput(){
   const pt = parseLatLng($('destCoords').value);
-  if (!pt){ toast('請輸入正確的「緯度,經度」，例如：24.957, 121.225'); return; }
-  startNavWithCoords(pt.lat, pt.lng, $('destName').value);
+  if (pt){
+    startNavWithCoords(pt.lat, pt.lng, $('destName').value);
+    return;
+  }
+  if ($('destName').value.trim()){
+    searchPlace();
+    return;
+  }
+  toast('請輸入「緯度,經度」或地名後按搜尋');
 }
 function clearNav(){
   navTarget = null; pickDestMode = false;
@@ -626,14 +644,23 @@ function clearNav(){
   if (navLayer) navLayer.clearLayers();
   navDestMarker = null; navLine = null;
   $('navBanner').hidden = true;
-  $('navInfo').textContent = '尚未設定目的地。';
+  $('navInfo').textContent = '已清除目的地。';
 }
 function openGoogleMaps(){
   const pt = navTarget || parseLatLng($('destCoords').value);
-  if (!pt){ toast('請先設定或輸入目的地座標'); return; }
-  const originParam = me ? `&origin=${me.lat},${me.lng}` : '';
-  const url = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${pt.lat},${pt.lng}&travelmode=driving`;
-  window.open(url, '_blank', 'noopener');
+  const queryName = $('destName').value.trim();
+  let url = '';
+  if (pt){
+    const originParam = me ? `&origin=${me.lat},${me.lng}` : '';
+    url = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${pt.lat},${pt.lng}&travelmode=driving`;
+  } else if (queryName){
+    const originParam = me ? `&origin=${me.lat},${me.lng}` : '';
+    url = `https://www.google.com/maps/dir/?api=1${originParam}&destination=${encodeURIComponent(queryName)}&travelmode=driving`;
+  } else {
+    url = 'https://www.google.com/maps';
+  }
+  const win = window.open(url, '_blank', 'noopener');
+  if (!win) location.href = url;
 }
 function updateNavUI(){
   if (!navTarget){ $('navBanner').hidden = true; return; }
@@ -644,7 +671,7 @@ function updateNavUI(){
     const brg = bearing(me.lat, me.lng, navTarget.lat, navTarget.lng);
     const spdKmh = (gps.speed || 0) * 3.6;
     const etaText = spdKmh > 5 ? `・約 ${Math.max(1, Math.round((d / 1000) / spdKmh * 60))} 分` : '';
-    const txt = `剩餘 ${fmtDist(d)}・往 ${compass(brg)}（${Math.round(brg)}°）${etaText}`;
+    const txt = `直線 ${fmtDist(d)}・往 ${compass(brg)}（${Math.round(brg)}°）${etaText}`;
     $('navSub').textContent = txt;
     $('navInfo').textContent = `${txt}（${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}）`;
     if (!navLine){
@@ -654,7 +681,7 @@ function updateNavUI(){
     }
   } else {
     $('navSub').textContent = `目的地：${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}`;
-    $('navInfo').textContent = `目的地：${navTarget.name}（${navTarget.lat.toFixed(5)}, ${navTarget.lng.toFixed(5)}）`;
+    $('navInfo').textContent = `目的地：${navTarget.name}（尚未取得目前 GPS 位置，按「Google 導航」可開路線）`;
   }
   if (map){
     if (!navDestMarker){
@@ -666,7 +693,6 @@ function updateNavUI(){
   }
 }
 
-/* ================= 我的標記 ================= */
 function meIcon(){
   return L.divIcon({className:'me-icon', iconSize:[38,38], iconAnchor:[19,19],
     html:'<div class="me-box"><div class="me-pulse"></div><div class="me-dot"></div><div class="me-arrow"><svg viewBox="0 0 38 38"><path d="M19 4 L29 31 L19 25.5 L9 31 Z" fill="#38bdf8" stroke="#fff" stroke-width="2.5" stroke-linejoin="round"/></svg></div></div>'});
@@ -690,7 +716,6 @@ function updateMeMarker(lat, lng, acc){
   }
 }
 
-/* ================= 定位核心 ================= */
 function updateSignal(acc){
   const n = acc == null ? 0 : acc <= 10 ? 4 : acc <= 25 ? 3 : acc <= 60 ? 2 : 1;
   document.querySelectorAll('#bars i').forEach((e, i) => e.classList.toggle('on', i < n));
@@ -795,7 +820,6 @@ function onPos(pos){
   upload(lat, lng, c, ts);
 }
 
-/* ================= 儀表 / 數據 ================= */
 function updateSpeedo(){
   const k = (gps.speed || 0) * 3.6, kk = Math.round(k);
   $('spNum').textContent = kk;
@@ -820,7 +844,6 @@ function updateMetrics(acc){
   if (!lastSentStatusLocked) $('status').textContent = `✔ 定位中（${t}）±${Math.round(acc)} m`;
 }
 
-/* ================= 測速點資料 ================= */
 const HMAP = {
   lat:['latitude','lat','緯度','y'], lng:['longitude','lon','lng','long','經度','x'],
   limit:['limit','speedlimit','速限','限速','最高速限','速限kmh','speed'],
@@ -947,7 +970,6 @@ function download(name, text){
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
-/* 自訂測速點 */
 function openCamModal(lat, lng, heading){
   pendingCam = {lat, lng, heading};
   $('mcName').value = ''; $('mcDir').checked = heading != null; $('mcDir').disabled = heading == null;
@@ -978,7 +1000,6 @@ function onMapClick(e){
   addMode = false; openCamModal(e.latlng.lat, e.latlng.lng, null);
 }
 
-/* 地圖上的測速點 */
 function camPopup(c){
   const bits = [`<b>${esc(c.addr || '測速照相')}</b>`];
   bits.push(c.limit ? `限速 <b>${c.limit}</b> km/h` : '限速：未提供');
@@ -1018,7 +1039,6 @@ function updateNear(){
   });
 }
 
-/* ================= 測速提醒引擎 ================= */
 function lookAhead(v){ return S.camDist === 'auto' ? Math.min(1200, Math.max(300, v * 22)) : Number(S.camDist); }
 function evalCameras(){
   if (!S.camOn || !CAMS.length || !me){ setActive(null); return; }
@@ -1086,7 +1106,6 @@ function testAlert(){
   toast(was ? '目前靜音中，請按右上角喇叭取消' : '已播放測試提醒');
 }
 
-/* ================= 安全地點 ================= */
 function showAlertMsg(msg){ toast(msg, 5000); }
 function checkSafePlaces(name, lat, lng){
   SAFE_PLACES.forEach(p => {
@@ -1097,7 +1116,6 @@ function checkSafePlaces(name, lat, lng){
   });
 }
 
-/* ================= 好友／家人同步（Firebase） ================= */
 function cleanName(s){ return String(s || '').trim().replace(/[.$#\[\]\/]/g, '_'); }
 function getRoom(){ return ($('room').value.trim() || DEFAULT_ROOM_CODE); }
 const roomPath = () => encodeURIComponent(getRoom());
@@ -1219,7 +1237,6 @@ async function copyLineInvite(){
   }
 }
 
-/* ================= 其他功能 ================= */
 function toggleGhost(){
   isGhost = !isGhost;
   $('ghostBtn').classList.toggle('active', isGhost);
@@ -1244,7 +1261,6 @@ async function clearCloud(){
   famData = []; renderFamily(); toast('已清除');
 }
 
-/* ================= 面板 / 事件 ================= */
 let curTab = 'track';
 function paintSheet(){
   document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === curTab));
@@ -1261,6 +1277,8 @@ $('fabFollow').onclick = recenter;
 $('fabLayer').onclick = () => $('layerPop').hidden = !$('layerPop').hidden;
 document.querySelectorAll('#layerPop button').forEach(b => b.onclick = () => { S.mapStyle = b.dataset.v; saveS(); applyMapStyle(); $('layerPop').hidden = true; });
 $('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); updateSoundFab(); if (S.mute && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(S.mute ? '已靜音' : '已開啟提醒聲音'); };
+$('btnSearchPlace').onclick = searchPlace;
+$('destName').addEventListener('keydown', e => { if (e.key === 'Enter'){ e.preventDefault(); searchPlace(); } });
 $('btnStartNav').onclick = startNavFromInput;
 $('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; toast('請在右側地圖點選目的地', 3500); };
 $('btnNavToFriend').onclick = () => {
@@ -1300,7 +1318,6 @@ $('room').addEventListener('change', () => {
 });
 document.addEventListener('click', e => { if (!e.target.closest('.fabwrap')) $('layerPop').hidden = true; });
 
-/* ================= 啟動 ================= */
 $('name').value = store.raw('gps_name') || '';
 const urlParams = new URLSearchParams(location.search);
 const roomFromUrl = (urlParams.get('room') || '').trim();
