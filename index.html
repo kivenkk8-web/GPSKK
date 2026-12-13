@@ -88,6 +88,7 @@ const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
 let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, totalMeters = 0;
 let myRecords = [];
+let myMarker = null, myLine = null, myPath = [];
 const layers = {};
 let map = null;
 
@@ -133,7 +134,8 @@ function start() {
   $('name').disabled = true;
   $('interval').disabled = true;
   $('liveDot').classList.add('on');
-  totalMeters = 0; lastPos = null;
+  totalMeters = 0; lastPos = null; myPath = [];
+  if (map && myLine) myLine.setLatLngs([]);
   keepAwake();
 
   watchId = navigator.geolocation.watchPosition(onPos, () => {
@@ -157,15 +159,46 @@ function stop() {
   $('status').textContent = '已停止分享位置';
 }
 
+function updateMyMapMarker(lat, lng, timeStr) {
+  if (!map) return;
+  const labelName = $('name').value.trim() || '我';
+  const pos = [lat, lng];
+
+  if (!myLine) {
+    myLine = L.polyline([], {color: '#3b82f6', weight: 4, opacity: 0.85}).addTo(map);
+  }
+  myPath.push(pos);
+  myLine.setLatLngs(myPath);
+
+  if (!myMarker) {
+    myMarker = L.circleMarker(pos, {
+      radius: 9,
+      color: '#ffffff',
+      weight: 2.5,
+      fillColor: '#3b82f6',
+      fillOpacity: 1
+    }).addTo(map).bindTooltip(`${labelName} (${timeStr})`, {
+      permanent: true,
+      direction: 'top',
+      offset: [0, -8]
+    });
+  } else {
+    myMarker.setLatLng(pos).setTooltipContent(`${labelName} (${timeStr})`);
+  }
+}
+
 async function onPos(pos) {
   const c = pos.coords;
   const lat = c.latitude, lng = c.longitude;
+  const timeStr = new Date().toLocaleTimeString('zh-TW', {hour12: false});
+
   if (lastPos) {
     const d = calcDist(lastPos.lat, lastPos.lng, lat, lng);
     if (d >= 3 && c.accuracy < 120) totalMeters += d;
   }
   lastPos = {lat, lng};
   if (map) map.setView([lat, lng], map.getZoom() || 16);
+  updateMyMapMarker(lat, lng, timeStr);
 
   $('mSpeed').textContent = c.speed != null ? (c.speed * 3.6).toFixed(1) : '0.0';
   $('mDist').textContent = (totalMeters / 1000).toFixed(2);
@@ -181,7 +214,7 @@ async function onPos(pos) {
     accuracy: Math.round(c.accuracy),
     speed: c.speed,
     ts: now,
-    time: new Date().toLocaleTimeString('zh-TW', {hour12: false})
+    time: timeStr
   };
   myRecords.push({device: $('name').value.trim(), ...payload});
 
@@ -243,11 +276,14 @@ async function syncFamily() {
 }
 
 async function clearCloud() {
-  if (!confirm('確定清除所有家人的雲端軌跡紀錄？')) return;
+  if (!confirm('確定清除所有家人的軌跡紀錄？')) return;
   if (!FIREBASE_URL.includes("你的專案名稱")) {
     await fetch(`${FIREBASE_URL}/${ROOM_CODE}.json`, {method: 'DELETE'});
   }
+  myPath = [];
   if (map) {
+    if (myLine) myLine.setLatLngs([]);
+    if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
     Object.values(layers).forEach(l => { map.removeLayer(l.line); map.removeLayer(l.dot); });
   }
   for (const k in layers) delete layers[k];
