@@ -10,6 +10,7 @@
 <meta name="apple-mobile-web-app-title" content="家庭定位">
 <title>家庭 GPS 即時定位</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
 <style>
 :root{
   --bg:#0a0f1d; --panel:rgba(14,22,40,.80); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
@@ -28,6 +29,13 @@ button{font:inherit;color:inherit;cursor:pointer}
 input,select{font:inherit;color:var(--text)}
 .i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .glass{background:var(--panel);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid var(--border);box-shadow:var(--shadow)}
+
+/* ---- 登入遮罩 ---- */
+.auth-gate{position:fixed;inset:0;z-index:3000;background:radial-gradient(circle at top,#172554,#070b14 70%);display:grid;place-items:center;padding:20px}
+.auth-card{width:100%;max-width:380px;border-radius:24px;padding:24px;text-align:center;display:flex;flex-direction:column;gap:14px}
+.auth-card h2{margin:0;font-size:20px}
+.auth-card p{margin:0;font-size:13px;color:var(--sub);line-height:1.6}
+.auth-btn-box{display:flex;justify-content:center;min-height:44px;align-items:center}
 
 .app{display:flex;flex-direction:column;height:100vh;height:100dvh}
 .map-wrap{position:relative;flex:1 1 auto;min-height:0}
@@ -210,7 +218,17 @@ input:disabled,select:disabled{opacity:.55}
 </style>
 </head>
 <body>
-<div class="app">
+<!-- Gmail 登入閘道 -->
+<div class="auth-gate" id="authGate">
+  <div class="auth-card glass">
+    <h2>請先使用 Gmail 帳號登入</h2>
+    <p>本系統需驗證您的 Google 帳號，並依您設定的權限開放定位、導航、家人與測速功能。</p>
+    <div class="auth-btn-box" id="googleBtnBox"></div>
+    <div class="hint" id="authMsg"></div>
+  </div>
+</div>
+
+<div class="app" id="mainApp" hidden>
   <div class="map-wrap" id="mapWrap">
     <div id="map"></div>
 
@@ -278,11 +296,11 @@ input:disabled,select:disabled{opacity:.55}
       </button>
     </div>
     <nav class="tabs" id="tabs">
-      <button class="tab on" data-tab="track"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
-      <button class="tab" data-tab="nav"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
-      <button class="tab" data-tab="family"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>家人<span class="badge" id="famBadge" hidden>0</span></button>
-      <button class="tab" data-tab="cam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
-      <button class="tab" data-tab="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
+      <button class="tab on" data-tab="track" data-perm="track"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
+      <button class="tab" data-tab="nav" data-perm="nav"><svg class="i" viewBox="0 0 24 24"><path d="M3 11l19-9-9 19-2-8-8-2Z"/></svg>導航</button>
+      <button class="tab" data-tab="family" data-perm="family"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>家人<span class="badge" id="famBadge" hidden>0</span></button>
+      <button class="tab" data-tab="cam" data-perm="cam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
+      <button class="tab" data-tab="set" data-perm="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
     </nav>
 
     <div class="tab-body" id="tabBody">
@@ -366,6 +384,7 @@ input:disabled,select:disabled{opacity:.55}
       <!-- 設定 -->
       <section class="pane" id="pane-set" hidden>
         <div class="card">
+          <div class="set-row"><div><b>登入帳號</b><small id="acctInfo">尚未登入</small></div><button class="btn danger" id="btnLogout">登出</button></div>
           <div class="set-row"><div><b>主題</b></div><div class="seg" data-key="theme"><button data-v="auto">自動</button><button data-v="dark">深色</button><button data-v="light">淺色</button></div></div>
           <div class="set-row"><div><b>GPS 平滑濾波</b><small>卡爾曼濾波，減少定位跳動與漂移</small></div><label class="sw"><input type="checkbox" data-key="smooth"><i></i></label></div>
           <div class="set-row"><div><b>精度過濾</b><small>忽略誤差超過此值的定位點</small></div><div class="seg" data-key="accLimit"><button data-v="0">不過濾</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="100">100</button></div></div>
@@ -397,6 +416,18 @@ input:disabled,select:disabled{opacity:.55}
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
 // ★ 預設房間代碼（也可直接在畫面上修改並儲存）
 const DEFAULT_ROOM_CODE = "family888";
+// ★ 填入你的 Google OAuth 網頁用戶端 ID（Google Cloud Console -> API 和服務 -> 憑證）
+const GOOGLE_CLIENT_ID = "你的_GOOGLE_CLIENT_ID.apps.googleusercontent.com";
+// ★ 允許登入的 Gmail 清單（小寫）；留空 [] 代表任何已驗證的 @gmail.com 帳號皆可登入
+const ALLOWED_EMAILS = [];
+// ★ 依 Gmail 帳號自訂權限（true = 啟用，false = 停用）：
+// track: 定位與上傳, nav: 導航, family: 家人位置, cam: 測速提醒, set: 設定, ghost: 隱身模式, exportClear: 匯出與清除資料
+const DEFAULT_PERMS = { track:true, nav:true, family:true, cam:true, set:true, ghost:true, exportClear:true };
+const USER_PERMISSIONS = {
+  // 範例：
+  // "yourname@gmail.com": { track:true, nav:true, family:true, cam:true, set:true, ghost:true, exportClear:true },
+  // "child@gmail.com": { track:true, nav:true, family:true, cam:true, set:false, ghost:false, exportClear:false }
+};
 // ★ 可選：設定安全地點（到/離提醒），radius 為公尺
 const SAFE_PLACES = [];
 
@@ -419,6 +450,96 @@ const DEF = {
 };
 const S = Object.assign({}, DEF, store.get('gps_settings_v2', {}));
 const saveS = () => store.set('gps_settings_v2', S);
+
+/* ================= 帳號與權限管理 ================= */
+let currentUser = null;
+let perms = Object.assign({}, DEFAULT_PERMS);
+
+function decodeJwtPayload(token){
+  const part = token.split('.')[1];
+  const b64 = part.replace(/-/g, '+').replace(/_/g, '/').padEnd(Math.ceil(part.length / 4) * 4, '=');
+  return JSON.parse(decodeURIComponent(atob(b64).split('').map(c => '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2)).join('')));
+}
+function applyUserPerms(email){
+  const key = String(email || '').toLowerCase();
+  perms = Object.assign({}, DEFAULT_PERMS, USER_PERMISSIONS[key] || {});
+  document.querySelectorAll('.tab[data-perm]').forEach(tab => {
+    const k = tab.dataset.perm;
+    tab.hidden = !perms[k];
+  });
+  $('ghostBtn').hidden = !perms.ghost;
+  if (!perms.ghost && isGhost){ isGhost = false; $('ghostBtn').classList.remove('active'); }
+  $('btnCSV').hidden = !perms.exportClear;
+  $('btnClearCloud').hidden = !perms.exportClear;
+  if (!perms.cam){ S.camOn = false; S.camShow = false; setActive(null); }
+  const visibleTabs = [...document.querySelectorAll('.tab[data-perm]')].filter(t => !t.hidden);
+  if (visibleTabs.length && !visibleTabs.some(t => t.dataset.tab === curTab)){
+    curTab = visibleTabs[0].dataset.tab;
+  }
+  paintSheet();
+}
+function handleGoogleCredential(resp){
+  try{
+    const p = decodeJwtPayload(resp.credential);
+    const email = String(p.email || '').toLowerCase();
+    if (!p.email_verified || !email.endsWith('@gmail.com')){
+      $('authMsg').textContent = '請使用已驗證的 Gmail 帳號登入。';
+      return;
+    }
+    if (ALLOWED_EMAILS.length && !ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(email)){
+      $('authMsg').textContent = `此帳號（${email}）尚未列入允許清單。`;
+      return;
+    }
+    currentUser = {email, name: p.name || email.split('@')[0]};
+    store.set('gps_google_user', currentUser);
+    if (!$('name').value.trim()) $('name').value = currentUser.name;
+    unlockApp();
+  }catch(e){
+    $('authMsg').textContent = '登入驗證失敗，請重新嘗試。';
+  }
+}
+function unlockApp(){
+  $('authGate').hidden = true;
+  $('mainApp').hidden = false;
+  $('acctInfo').textContent = currentUser ? `${currentUser.name} (${currentUser.email})` : '';
+  applyUserPerms(currentUser && currentUser.email);
+  initMap(); applyTheme(); updateSoundFab();
+  loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily(); updateNavUI();
+  syncFamily();
+  if (perms.track) startTrack();
+}
+function logoutUser(){
+  stopTrack();
+  currentUser = null;
+  store.set('gps_google_user', null);
+  $('mainApp').hidden = true;
+  $('authGate').hidden = false;
+  $('authMsg').textContent = '已登出，請重新選擇 Gmail 帳號登入。';
+}
+function initGoogleAuth(){
+  const saved = store.get('gps_google_user', null);
+  if (saved && saved.email){
+    currentUser = saved;
+    unlockApp();
+    return;
+  }
+  if (GOOGLE_CLIENT_ID.includes('你的_GOOGLE_CLIENT_ID')){
+    $('authMsg').textContent = '請先在程式碼填入 GOOGLE_CLIENT_ID（Google Cloud Console 網頁用戶端 ID）。';
+    return;
+  }
+  const tryRender = () => {
+    if (window.google && google.accounts && google.accounts.id){
+      google.accounts.id.initialize({client_id: GOOGLE_CLIENT_ID, callback: handleGoogleCredential});
+      google.accounts.id.renderButton($('googleBtnBox'), {theme:'filled_blue', size:'large', text:'signin_with', shape:'pill'});
+      return true;
+    }
+    return false;
+  };
+  if (!tryRender()){
+    const t = setInterval(() => { if (tryRender()) clearInterval(t); }, 200);
+    setTimeout(() => clearInterval(t), 8000);
+  }
+}
 
 /* ================= 地理運算 ================= */
 const R_EARTH = 6371000, rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
@@ -563,6 +684,7 @@ function onSetting(key){
 
 /* ================= 地圖初始化 ================= */
 function initMap(){
+  if (map) return;
   if (typeof window.L === 'undefined'){ toast('地圖元件載入失敗（需要網路），測速提醒仍可運作', 5000); return; }
   const lp = store.get('gps_last_pos', null);
   map = L.map('map', {zoomControl:false, preferCanvas:true}).setView(lp ? [lp.lat, lp.lng] : [25.033, 121.565], lp ? 16 : 13);
@@ -609,6 +731,7 @@ function parseLatLng(str){
   return {lat, lng};
 }
 function startNavWithCoords(lat, lng, name){
+  if (!perms.nav){ toast('此帳號未開放導航功能'); return; }
   navTarget = {lat, lng, name: (name || `${lat.toFixed(5)}, ${lng.toFixed(5)}`).trim()};
   $('destName').value = navTarget.name;
   $('destCoords').value = `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
@@ -635,6 +758,7 @@ function clearNav(){
   $('navInfo').textContent = '尚未設定目的地。可輸入座標、點選地圖，或直接呼叫 Google Maps 導航。';
 }
 function openGoogleMaps(){
+  if (!perms.nav){ toast('此帳號未開放導航功能'); return; }
   const pt = navTarget || parseLatLng($('destCoords').value);
   if (!pt){ toast('請先設定或輸入目的地座標'); return; }
   const originParam = me ? `&origin=${me.lat},${me.lng}` : '';
@@ -642,7 +766,7 @@ function openGoogleMaps(){
   window.open(url, '_blank', 'noopener');
 }
 function updateNavUI(){
-  if (!navTarget){ $('navBanner').hidden = true; return; }
+  if (!navTarget || !perms.nav){ $('navBanner').hidden = true; return; }
   $('navBanner').hidden = false;
   $('navTitle').textContent = `導航至：${navTarget.name}`;
   if (me && map){
@@ -711,6 +835,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function startTrack(){
+  if (!perms.track){ toast('此帳號未開放定位功能'); return; }
   if (watchId !== null) return;
   const room = getRoom();
   if ($('name').value.trim()) store.setRaw('gps_name', $('name').value.trim());
@@ -996,7 +1121,7 @@ function camPopup(c){
 function renderCams(){
   if (!map || !camLayer) return;
   camLayer.clearLayers();
-  if (!S.camShow || map.getZoom() < 12) return;
+  if (!perms.cam || !S.camShow || map.getZoom() < 12) return;
   const b = map.getBounds().pad(.3); let n = 0;
   const z = map.getZoom();
   for (const c of CAMS){
@@ -1028,7 +1153,7 @@ function updateNear(){
 /* ================= 測速提醒引擎 ================= */
 function lookAhead(v){ return S.camDist === 'auto' ? Math.min(1200, Math.max(300, v * 22)) : Number(S.camDist); }
 function evalCameras(){
-  if (!S.camOn || !CAMS.length || !me){ setActive(null); return; }
+  if (!perms.cam || !S.camOn || !CAMS.length || !me){ setActive(null); return; }
   const v = gps.speed || 0, hd = gps.heading;
   if (v < 2.5 || hd == null){ setActive(null); return; }
   const look = lookAhead(v), zone = new Set();
@@ -1083,7 +1208,7 @@ function showAlert(c, d, look, over, kmh){
   updateSpeedo();
 }
 setInterval(() => {
-  const a = camState.active; if (!a || !S.camBeep || !S.camOn) return;
+  const a = camState.active; if (!a || !S.camBeep || !S.camOn || !perms.cam) return;
   const ratio = Math.max(0, Math.min(1, a.d / a.look)), gap = 350 + ratio * 2300, now = performance.now();
   if (now - camState.lastBeep > gap){ camState.lastBeep = now; beep(a.over ? 1175 : 880, a.d < 180 ? .17 : .1); }
 }, 120);
@@ -1133,6 +1258,7 @@ function famIcon(name, col, online){
     html:`<div class="av ${online ? '' : 'off'}" style="--c:${col}">${esc([...name][0] || '?')}</div><div class="lbl">${esc(name)}</div>`});
 }
 async function syncFamily(){
+  if (!perms.family){ if (famLayer) famLayer.clearLayers(); $('chips').innerHTML = ''; $('famBadge').hidden = true; return; }
   if (!fbOK()) { renderFamily(); return; }
   const mine = cleanName($('name').value);
   try{
@@ -1216,18 +1342,21 @@ function fitAll(){
 
 /* ================= 其他功能 ================= */
 function toggleGhost(){
+  if (!perms.ghost){ toast('此帳號未開放隱身模式'); return; }
   isGhost = !isGhost;
   $('ghostBtn').classList.toggle('active', isGhost);
   $('ghostBtn').querySelector('.g-off').toggleAttribute('hidden', isGhost); $('ghostBtn').querySelector('.g-on').toggleAttribute('hidden', !isGhost);
   toast(isGhost ? '隱身模式開啟：不再上傳位置到雲端' : '已恢復上傳位置');
 }
 function exportCSV(){
+  if (!perms.exportClear){ toast('此帳號無匯出權限'); return; }
   if (!myRecords.length){ toast('本次尚未記錄到座標'); return; }
   const rows = [['time', 'device', 'lat', 'lng', 'accuracy_m', 'speed_kmh', 'heading']]
     .concat(myRecords.map(r => [r.time, r.device, r.lat, r.lng, r.accuracy, r.speed != null ? (r.speed * 3.6).toFixed(1) : '', r.heading != null ? Math.round(r.heading) : '']));
   download(`gps_${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'));
 }
 async function clearCloud(){
+  if (!perms.exportClear){ toast('此帳號無清除權限'); return; }
   const room = getRoom();
   if (!confirm(`確定清除房間「${room}」的所有軌跡紀錄？`)) return;
   if (fbOK()){ try{ await fetch(`${FIREBASE_URL}/${roomPath()}.json`, {method:'DELETE'}); }catch(e){} }
@@ -1256,13 +1385,15 @@ document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
 $('grab').onclick = () => { sheetOpen = !sheetOpen; paintSheet(); };
 $('btn').onclick = () => { unlockAudio(); watchId === null ? startTrack() : stopTrack(); };
 $('ghostBtn').onclick = toggleGhost;
+$('btnLogout').onclick = logoutUser;
 $('fabFollow').onclick = recenter;
 $('fabLayer').onclick = () => $('layerPop').hidden = !$('layerPop').hidden;
 document.querySelectorAll('#layerPop button').forEach(b => b.onclick = () => { S.mapStyle = b.dataset.v; saveS(); applyMapStyle(); $('layerPop').hidden = true; });
 $('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); updateSoundFab(); if (S.mute && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(S.mute ? '已靜音（不播放語音/嗶聲）' : '已開啟提醒聲音'); };
 $('btnStartNav').onclick = startNavFromInput;
-$('btnPickDest').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; sheetOpen = false; paintSheet(); toast('請在地圖上點選導航目的地', 4000); };
+$('btnPickDest').onclick = () => { if (!perms.nav){ toast('此帳號未開放導航功能'); return; } if (!map){ toast('地圖尚未載入'); return; } pickDestMode = true; sheetOpen = false; paintSheet(); toast('請在地圖上點選導航目的地', 4000); };
 $('btnNavToFriend').onclick = () => {
+  if (!perms.nav){ toast('此帳號未開放導航功能'); return; }
   if (!famData.length){ toast('目前房間內沒有其他家人'); return; }
   const f = famData[0];
   startNavWithCoords(f.info.lat, f.info.lng, f.name);
@@ -1307,11 +1438,10 @@ if (savedNav && savedNav.lat != null && savedNav.lng != null){
   $('destName').value = savedNav.name || '';
   $('destCoords').value = `${savedNav.lat.toFixed(6)}, ${savedNav.lng.toFixed(6)}`;
 }
-bindSettings(); initMap(); applyTheme(); updateSoundFab();
-loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily(); updateNavUI();
-syncFamily(); setInterval(syncFamily, 5000);
-setInterval(() => { if (sheetOpen && curTab === 'cam') updateNear(); if (famData.length && sheetOpen && curTab === 'family') renderFamily(); }, 3000);
-startTrack();
+bindSettings();
+setInterval(syncFamily, 5000);
+setInterval(() => { if (!currentUser) return; if (sheetOpen && curTab === 'cam') updateNear(); if (famData.length && sheetOpen && curTab === 'family') renderFamily(); }, 3000);
+initGoogleAuth();
 </script>
 </body>
 </html>
