@@ -336,7 +336,7 @@ input:disabled,select:disabled{opacity:.55}
           <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
         </div>
         <div class="btn-row"><button class="btn" id="btnCSV">匯出本次紀錄 CSV</button><button class="btn danger" id="btnClearCloud">清除雲端軌跡</button></div>
-        <div class="hint">地圖資料 © OpenStreetMap 貢獻者 © CARTO／Esri。測速點位置僅供參考，請依實際道路標誌與速限行駛。</div>
+        <div class="hint">地圖資料 © OpenStreetMap 貢獻者 © Esri。測速點位置僅供參考，請依實際道路標誌與速限行駛。</div>
       </section>
     </div>
   </div>
@@ -376,7 +376,7 @@ const fbOK = () => !FIREBASE_URL.includes('你的專案名稱');
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4','#ec4899','#84cc16'];
 
 const DEF = {
-  theme:'dark', mapStyle:'auto', smooth:true, accLimit:60, autoZoom:true, keepAwake:true, showTrail:true,
+  theme:'dark', mapStyle:'voyager', smooth:true, accLimit:60, autoZoom:true, keepAwake:true, showTrail:true,
   camOn:true, camVoice:true, camBeep:true, camVibrate:true, camDist:'auto', camTol:0, camDirFilter:false, camShow:true, mute:false
 };
 const S = Object.assign({}, DEF, store.get('gps_settings_v2', {}));
@@ -400,7 +400,6 @@ const compass = h => ['北','東北','東','東南','南','西南','西','西北
 const fmtDist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
 const fmtDur = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; const p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(ss)}` : `${p(m)}:${p(ss)}`; };
 
-/* 卡爾曼濾波：依 GPS 精度加權平滑座標 */
 class GeoKalman {
   constructor(q){ this.q = q; this.v = -1; }
   reset(){ this.v = -1; }
@@ -429,7 +428,7 @@ let addMode = false, pendingCam = null;
 const camState = {warned: {}, near: {}, active: null, lastBeep: 0, lastOver: 0};
 const stayTracker = {}, zoneState = {};
 const hiddenFriends = store.get('gps_hidden_friends', {});
-const fam = {};          // 家人圖層 {name:{marker,line,...}}
+const fam = {};
 let famData = [];
 let lastTrailFetch = 0;
 
@@ -464,11 +463,18 @@ function vibrate(p){ if (S.camVibrate && !S.mute && navigator.vibrate) try{ navi
 const voiceDist = d => d >= 950 ? `${(d / 1000).toFixed(1)}公里` : `${Math.max(50, Math.round(d / 50) * 50)}公尺`;
 
 /* ================= 設定 / 主題 / 地圖樣式 ================= */
+const ESRI_STREET = {
+  url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+  o: { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+};
 const TILES = {
-  voyager:{url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', o:{subdomains:'abcd', maxZoom:20, attribution:'&copy; OpenStreetMap &copy; CARTO'}},
-  dark:{url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', o:{subdomains:'abcd', maxZoom:20, attribution:'&copy; OpenStreetMap &copy; CARTO'}},
-  sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', o:{maxZoom:19, attribution:'Tiles &copy; Esri'}},
-  osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o:{maxZoom:19, attribution:'&copy; OpenStreetMap'}}
+  voyager: ESRI_STREET,
+  dark: ESRI_STREET,
+  sat: {
+    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+    o: { maxZoom: 19, attribution: 'Tiles &copy; Esri' }
+  },
+  osm: ESRI_STREET
 };
 function applyTheme(){
   let t = S.theme;
@@ -479,10 +485,10 @@ function applyTheme(){
 }
 function applyMapStyle(){
   if (!map) return;
-  let k = S.mapStyle;
-  if (k === 'auto') k = document.documentElement.dataset.theme === 'light' ? 'voyager' : 'dark';
+  const k = (S.mapStyle === 'auto') ? 'voyager' : S.mapStyle;
+  const cfg = TILES[k] || ESRI_STREET;
   if (tileLayer) map.removeLayer(tileLayer);
-  tileLayer = L.tileLayer(TILES[k].url, TILES[k].o).addTo(map);
+  tileLayer = L.tileLayer(cfg.url, cfg.o).addTo(map);
   tileLayer.setZIndex(0);
   document.querySelectorAll('#layerPop button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mapStyle));
 }
@@ -532,7 +538,7 @@ function initMap(){
   map.on('click', onMapClick);
   if ('ResizeObserver' in window) new ResizeObserver(() => {
     map.invalidateSize({pan:false});
-    if (follow && me) map.panTo([me.lat, me.lng], {animate:false});   // 面板展開/收合後，讓目前位置回到畫面中央
+    if (follow && me) map.panTo([me.lat, me.lng], {animate:false});
   }).observe($('mapWrap'));
   setTimeout(() => map.invalidateSize(), 300);
 }
@@ -540,7 +546,7 @@ function setFollow(v){ follow = v; $('fabFollow').classList.toggle('active', v);
 function recenter(){
   setFollow(true); speedClass = -1;
   if (me && map) followMe(true);
-  else toast('還沒有定位資料，請先按「開始定位」');
+  else toast('正在搜尋定位…');
 }
 function followMe(force){
   if (!map || !me || (!follow && !force)) return;
@@ -593,21 +599,18 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function startTrack(){
-  const dev = cleanName($('name').value);
-  if (!dev && fbOK()){
-    expand('track'); const n = $('name'); n.classList.remove('shake'); void n.offsetWidth; n.classList.add('shake'); n.focus();
-    toast('請先輸入你的名字（例如：M）'); return;
-  }
-  if (!navigator.geolocation){ $('status').textContent = '瀏覽器不支援 GPS'; return; }
-  if (!window.isSecureContext){ $('status').textContent = '需要 HTTPS 才能定位，請用 https:// 開啟'; toast('需要 HTTPS 才能使用定位'); return; }
+  if (watchId !== null) return;
   const room = getRoom();
-  store.setRaw('gps_name', $('name').value.trim()); store.setRaw('gps_room', room);
+  if ($('name').value.trim()) store.setRaw('gps_name', $('name').value.trim());
+  store.setRaw('gps_room', room);
+  if (!navigator.geolocation){ $('status').textContent = '瀏覽器不支援 GPS'; return; }
+  if (!window.isSecureContext){ $('status').textContent = '需要 HTTPS 才能定位，請用 https:// 開啟'; return; }
   ['name', 'room', 'interval'].forEach(id => $(id).disabled = true);
   totalMeters = 0; movingSec = 0; maxSpeed = 0; startedAt = Date.now(); lastFix = null; jumpCount = 0; kal.reset();
   gps.speed = 0; gps.heading = null; speedClass = -1; myPath = [];
   if (trailLine){ trailLine.setLatLngs([]); trailGlow.setLatLngs([]); }
   setFollow(true);
-  unlockAudio(); keepAwake();
+  keepAwake();
   watchId = navigator.geolocation.watchPosition(onPos, onGeoErr, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
   $('btn').classList.add('stop'); $('btnTxt').textContent = '停止定位';
   $('btn').querySelector('svg').innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
@@ -634,14 +637,14 @@ function onPos(pos){
   const c = pos.coords, ts = pos.timestamp || Date.now();
   gps.acc = c.accuracy; updateSignal(c.accuracy);
   if (S.accLimit > 0 && c.accuracy > S.accLimit){
-    if (!lastFix && c.accuracy <= Math.max(S.accLimit * 2, 150)) { /* 首次定位放寬，讓畫面先有位置 */ }
+    if (!lastFix && c.accuracy <= Math.max(S.accLimit * 2, 150)) { }
     else { $('status').textContent = `訊號較弱（±${Math.round(c.accuracy)} m），等待更準確的定位…`; return; }
   }
   if (lastFix){
     const dt = (ts - lastFix.ts) / 1000;
     if (dt <= 0) return;
     const raw = dist(lastFix.lat, lastFix.lng, c.latitude, c.longitude);
-    if (dt < 30 && raw / dt > 90 && jumpCount < 3){ jumpCount++; return; }   // 位置突然跳動，丟棄
+    if (dt < 30 && raw / dt > 90 && jumpCount < 3){ jumpCount++; return; }
     jumpCount = 0;
   }
   let lat = c.latitude, lng = c.longitude;
@@ -652,7 +655,6 @@ function onPos(pos){
   const dt = lastFix ? (ts - lastFix.ts) / 1000 : 0;
   const d = lastFix ? dist(lastFix.lat, lastFix.lng, lat, lng) : 0;
 
-  // 速度
   let sp = null;
   if (c.speed != null && !isNaN(c.speed) && c.speed >= 0) sp = c.speed;
   else if (lastFix && dt > .5) sp = d / dt;
@@ -661,14 +663,11 @@ function onPos(pos){
   gps.speed = lastFix ? gps.speed * .4 + sp * .6 : sp;
   if (gps.speed < .5) gps.speed = 0;
 
-  // 方向
   let hd = null;
   if (c.heading != null && !isNaN(c.heading) && sp > 1.5) hd = c.heading;
   else if (lastFix && d > 6 && sp > 1.5) hd = bearing(lastFix.lat, lastFix.lng, lat, lng);
   if (hd != null) gps.heading = gps.heading == null ? hd : smoothAngle(gps.heading, hd, .5);
-  if (gps.speed < .5 && gps.heading != null && sp === 0) { /* 靜止時保留最後方向 */ }
 
-  // 里程（靜止漂移不計）
   if (lastFix){
     const thr = Math.max(3, Math.min(c.accuracy, 40) * .5);
     if ((d >= thr || gps.speed > 1.5) && d < 2000) totalMeters += d;
@@ -757,7 +756,7 @@ function recToCam(rec){
   return {lat, lng, limit, dirTxt: dirTxt ? String(dirTxt) : '', dirDeg: parseDir(dirTxt), addr};
 }
 function parseCSV(text){
-  text = text.replace(/^﻿/, '');
+  text = text.replace(/^\uFEFF/, '');
   const first = text.split(/\r?\n/, 1)[0];
   const cnt = ch => first.split(ch).length;
   const delim = cnt('\t') > cnt(',') ? '\t' : cnt(';') > cnt(',') ? ';' : ',';
@@ -801,7 +800,7 @@ function rebuildCams(){
   $('camCount').textContent = CAMS.length.toLocaleString();
   $('camSrc').textContent = CUSTOM.length ? `（官方 ${OFFICIAL.length.toLocaleString()}＋自訂 ${CUSTOM.length}）` : '';
   $('camHelp').innerHTML = OFFICIAL.length ? '資料已儲存在這支手機，離線也能提醒。' :
-    '尚未載入官方測速點資料。請到 <a href="https://scidm.nchc.org.tw/en/dataset/best_wish7320" target="_blank" rel="noopener">政府開放資料「測速執法設置點」</a>（或到 data.gov.tw 搜尋最新版）下載 CSV，再按「匯入檔案」。只需匯入一次。移動式測速不在資料內，仍需留意路旁標示。';
+    '尚未載入官方測速點資料。請到 <a href="https://scidm.nchc.org.tw/en/dataset/best_wish7320" target="_blank" rel="noopener">政府開放資料「測速執法設置點」</a>下載 CSV，再按「匯入檔案」。';
   renderCams(); updateNear();
 }
 function saveCams(){
@@ -830,7 +829,7 @@ async function loadFromUrl(){
     toast('下載中…');
     const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
     importText(await r.text(), u);
-  }catch(e){ toast('網址載入失敗（可能被來源網站的跨網域限制擋住），請改用下載檔案後「匯入檔案」', 6000); }
+  }catch(e){ toast('網址載入失敗，請改用下載檔案後「匯入檔案」', 6000); }
 }
 function exportCams(){
   if (!CAMS.length){ toast('沒有測速點可匯出'); return; }
@@ -839,7 +838,7 @@ function exportCams(){
 }
 const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
 function download(name, text){
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["﻿" + text], {type:'text/csv'})); a.download = name; a.click();
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["\uFEFF" + text], {type:'text/csv'})); a.download = name; a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 
@@ -941,7 +940,7 @@ function setActive(c, d, look){
   camState.active = {c, d, look, over};
   if (!camState.warned[c.id]){
     camState.warned[c.id] = now;
-    camState.lastOver = now;   // 預告已含超速提示，避免立刻被下一句語音打斷
+    camState.lastOver = now;
     speak(`前方${voiceDist(d)}，有測速照相${lim ? '，限速' + lim : ''}${over ? '，您已超速' : ''}`); vibrate([200, 100, 200]); beep(988, .16);
   }
   if (d <= 180 && !camState.near[c.id]){
@@ -966,7 +965,7 @@ function showAlert(c, d, look, over, kmh){
   }
   updateSpeedo();
 }
-setInterval(() => {   // 嗶聲：越近越急促
+setInterval(() => {
   const a = camState.active; if (!a || !S.camBeep || !S.camOn) return;
   const ratio = Math.max(0, Math.min(1, a.d / a.look)), gap = 350 + ratio * 2300, now = performance.now();
   if (now - camState.lastBeep > gap){ camState.lastBeep = now; beep(a.over ? 1175 : 880, a.d < 180 ? .17 : .1); }
@@ -1178,6 +1177,7 @@ bindSettings(); initMap(); applyTheme(); updateSoundFab();
 loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily();
 syncFamily(); setInterval(syncFamily, 5000);
 setInterval(() => { if (sheetOpen && curTab === 'cam') updateNear(); if (famData.length && sheetOpen && curTab === 'family') renderFamily(); }, 3000);
+startTrack();
 </script>
 </body>
 </html>
