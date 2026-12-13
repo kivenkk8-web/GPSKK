@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="theme-color" content="#0b1120">
+<meta name="theme-color" content="#0a0f1d">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -11,81 +11,350 @@
 <title>家庭 GPS 即時定位</title>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
- :root{--bg:#0b1120;--card:#151f32;--border:#26334d;--primary:#3b82f6;--text:#f8fafc;--sub:#94a3b8}
- *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
- html,body{min-height:100%;height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;overflow:hidden}
- .app{display:flex;flex-direction:column;height:100dvh;min-height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
- .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border);z-index:10;flex-shrink:0}
- .title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
- .dot{width:10px;height:10px;border-radius:50%;background:#64748b}
- .dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e;animation:pulse 1.5s infinite}
- .dot.ghost{background:#f59e0b}
- @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
- .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
- .btn-sm.active{border-color:#f59e0b;color:#fbbf24}
+:root{
+  --bg:#0a0f1d; --panel:rgba(14,22,40,.80); --panel-solid:#101a2e; --card:#16223a; --card2:#1c2b48;
+  --border:rgba(148,163,184,.18); --text:#f1f5f9; --sub:#94a3b8; --accent:#38bdf8;
+  --ok:#22c55e; --warn:#f59e0b; --bad:#ef4444; --shadow:0 10px 30px rgba(2,6,23,.5);
+}
+:root[data-theme=light]{
+  --bg:#eaf0f7; --panel:rgba(255,255,255,.86); --panel-solid:#ffffff; --card:#f1f5f9; --card2:#e2e8f0;
+  --border:rgba(15,23,42,.10); --text:#0f172a; --sub:#64748b; --accent:#0284c7; --shadow:0 10px 30px rgba(15,23,42,.18);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);overflow:hidden;
+  font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;cursor:pointer}
+input,select{font:inherit;color:var(--text)}
+.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.glass{background:var(--panel);-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid var(--border);box-shadow:var(--shadow)}
 
- .map-wrap{position:relative;flex:1 1 auto;min-height:300px;height:56vh}
- #map{position:absolute;inset:0;width:100%;height:100%;background:#1e293b;z-index:1}
- .family-bar{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
- .chip{background:rgba(15,23,42,.92);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:#e2e8f0;cursor:pointer}
- .chip.muted{opacity:.45;border-style:dashed}
- .alert-banner{position:absolute;left:10px;right:10px;bottom:14px;z-index:500;background:rgba(30,41,59,.95);border:1px solid #38bdf8;color:#f8fafc;padding:8px 12px;border-radius:12px;font-size:12px;display:none}
- .center-btn{position:absolute;right:14px;bottom:62px;z-index:500;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer}
+.app{display:flex;flex-direction:column;height:100vh;height:100dvh}
+.map-wrap{position:relative;flex:1 1 auto;min-height:0}
+#map{position:absolute;inset:0;background:#0b1220}
+.leaflet-container{font-family:inherit}
+.leaflet-control-attribution{background:var(--panel)!important;color:var(--sub)!important;font-size:9px!important;border-radius:8px 0 0 0}
+.leaflet-control-attribution a{color:var(--sub)!important}
+.leaflet-popup-content-wrapper{background:var(--panel-solid);color:var(--text);border-radius:14px;box-shadow:var(--shadow)}
+.leaflet-popup-tip{background:var(--panel-solid)}
+.leaflet-popup-content{margin:12px 14px;line-height:1.55;font-size:13px}
+.leaflet-container a.leaflet-popup-close-button{color:var(--sub)}
+.leaflet-bar a{background:var(--panel-solid);color:var(--text);border-color:var(--border)}
+@media (pointer:coarse){.leaflet-control-zoom{display:none}}
 
- .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:12px 16px 16px;border-top:1px solid var(--border);z-index:20;flex-shrink:0}
- .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
- .m-box{background:var(--bg);padding:8px 4px;border-radius:10px;text-align:center;border:1px solid var(--border)}
- .m-val{font-size:18px;font-weight:800;color:#38bdf8}
- .m-lbl{font-size:11px;color:var(--sub)}
- .row{display:flex;gap:8px;margin-bottom:10px}
- input,select{width:100%;padding:10px;font-size:15px;border-radius:10px;border:1px solid var(--border);background:var(--bg);color:var(--text);user-select:auto}
- input:disabled,select:disabled{opacity:.55}
- .btn-main{width:100%;padding:14px;font-size:16px;font-weight:700;border:0;border-radius:14px;color:#fff;background:#2563eb;cursor:pointer}
- .btn-main.stop{background:#dc2626}
- .status{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
+/* ---- 頂部 ---- */
+.hud-top{position:absolute;z-index:600;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none}
+.hud-top>*{pointer-events:auto}
+.pill{display:flex;align-items:center;gap:9px;height:44px;padding:0 14px;border-radius:22px;font-size:13px;font-weight:600}
+.bars{display:flex;align-items:flex-end;gap:2.5px;height:16px}
+.bars i{width:4px;border-radius:2px;background:rgba(148,163,184,.35)}
+.bars i:nth-child(1){height:5px}.bars i:nth-child(2){height:8px}.bars i:nth-child(3){height:11px}.bars i:nth-child(4){height:15px}
+.bars i.on{background:var(--ok)}
+.pill[data-q="2"] .bars i.on{background:var(--warn)}
+.pill[data-q="1"] .bars i.on{background:var(--bad)}
+.fabs{display:flex;flex-direction:column;gap:8px}
+.fab{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--border);color:var(--text);padding:0}
+.fab.active{color:var(--accent);border-color:var(--accent)}
+.fab:active{transform:scale(.93)}
+.layer-pop{position:absolute;right:54px;top:0;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;min-width:104px}
+.layer-pop button{border:0;background:none;text-align:left;padding:8px 10px;border-radius:9px;font-size:13px}
+.layer-pop button.on{background:rgba(56,189,248,.15);color:var(--accent);font-weight:700}
+.fabwrap{position:relative}
+
+.hud-stack{position:absolute;z-index:590;left:10px;right:64px;top:calc(62px + env(safe-area-inset-top));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.hud-stack>*{pointer-events:auto}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:7px;padding:5px 11px 5px 5px;border-radius:99px;font-size:12px;font-weight:600;border:1px solid var(--border)}
+.chip .av{width:24px;height:24px;font-size:12px}
+.chip.muted{opacity:.45}
+.chip small{color:var(--sub);font-weight:500}
+.av{display:grid;place-items:center;border-radius:50%;background:var(--c,#3b82f6);color:#fff;font-weight:800;border:2px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35)}
+.av.off{filter:grayscale(.8);opacity:.7}
+
+/* ---- 測速提醒橫幅 ---- */
+.alert{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:18px;border:1px solid rgba(251,191,36,.55);
+  background:linear-gradient(135deg,rgba(120,53,15,.92),rgba(180,83,9,.9));color:#fff;box-shadow:0 12px 30px rgba(180,83,9,.4)}
+.alert.danger{border-color:rgba(248,113,113,.7);background:linear-gradient(135deg,rgba(127,29,29,.94),rgba(220,38,38,.92));box-shadow:0 12px 30px rgba(220,38,38,.45)}
+.alert.over{animation:blink .7s infinite alternate}
+@keyframes blink{from{filter:brightness(1)}to{filter:brightness(1.35)}}
+.alert .a-ico{width:42px;height:42px;border-radius:12px;background:rgba(255,255,255,.16);display:grid;place-items:center;flex:none}
+.alert .a-main{flex:1;min-width:0}
+.alert .a-t{font-size:12px;opacity:.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.alert .a-d{display:flex;align-items:baseline;gap:4px}
+.alert .a-d b{font-size:30px;font-weight:800;line-height:1.05;font-variant-numeric:tabular-nums}
+.alert .a-d span{font-size:13px;opacity:.9}
+.alert .a-bar{height:5px;border-radius:3px;background:rgba(255,255,255,.22);margin-top:5px;overflow:hidden}
+.alert .a-bar i{display:block;height:100%;width:0;background:#fff;border-radius:3px;transition:width .4s}
+.limit{flex:none;width:50px;height:50px;border-radius:50%;background:#fff;border:6px solid #e11d48;color:#111;font-weight:800;font-size:18px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
+.limit.none{border-color:#94a3b8;color:#64748b;font-size:13px}
+
+/* ---- 速度儀表 ---- */
+.speedo{position:absolute;z-index:560;left:10px;bottom:30px;width:132px;height:132px;border-radius:50%;display:grid;place-items:center}
+.speedo svg{position:absolute;inset:7px;width:calc(100% - 14px);height:calc(100% - 14px)}
+.speedo .trk{fill:none;stroke:var(--border);stroke-width:9;stroke-linecap:round;stroke-dasharray:235.6 314.2}
+.speedo .val{fill:none;stroke:var(--ok);stroke-width:9;stroke-linecap:round;transition:stroke-dasharray .45s,stroke .3s}
+.speedo .num{text-align:center;line-height:1;margin-top:-6px}
+.speedo .num b{display:block;font-size:42px;font-weight:800;letter-spacing:-1.5px;font-variant-numeric:tabular-nums}
+.speedo .num small{font-size:11px;color:var(--sub);font-weight:600}
+.speedo .hd{position:absolute;bottom:9px;left:0;right:0;text-align:center;font-size:11px;color:var(--sub);font-weight:600}
+.speedo .sp-limit{position:absolute;top:-8px;right:-8px;width:44px;height:44px;border-radius:50%;background:#fff;border:5px solid #e11d48;color:#111;font-weight:800;font-size:16px;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.4)}
+.speedo.over{box-shadow:0 0 0 3px var(--bad),0 0 28px rgba(239,68,68,.6)}
+.speedo{transform-origin:left bottom;transition:transform .25s}
+.app.sheet-open .speedo{transform:scale(.66)}
+
+/* ---- 我的位置標記 ---- */
+.me-icon{background:none;border:0}
+.me-icon .me-box{position:relative;width:44px;height:44px}
+.me-icon .me-pulse{position:absolute;inset:8px;border-radius:50%;background:rgba(56,189,248,.35);animation:pulse 2s ease-out infinite}
+.me-icon .me-dot{position:absolute;inset:14px;border-radius:50%;background:#38bdf8;border:3px solid #fff;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+.me-icon .me-arrow{position:absolute;inset:0;display:none;transition:transform .4s linear}
+.me-icon.has-heading .me-arrow{display:block}
+.me-icon.has-heading .me-dot{display:none}
+@keyframes pulse{0%{transform:scale(.5);opacity:.9}100%{transform:scale(1.6);opacity:0}}
+.fam-icon{background:none;border:0}
+.fam-icon .av{width:36px;height:36px;font-size:16px;margin:0}
+.fam-icon .lbl{position:absolute;left:50%;top:40px;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--panel-solid);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.35);border:1px solid var(--border)}
+
+/* ---- 底部面板 ---- */
+.sheet{position:relative;z-index:700;flex:0 0 auto;border-radius:24px 24px 0 0;border-bottom:0;padding:8px 14px calc(10px + env(safe-area-inset-bottom))}
+.grab{width:42px;height:5px;border-radius:3px;background:var(--border);margin:0 auto 10px;cursor:pointer}
+.actions{display:flex;gap:10px}
+.btn-main{flex:1;height:54px;border:0;border-radius:17px;color:#fff;font-size:17px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:9px;
+  background:linear-gradient(135deg,#2563eb,#0ea5e9);box-shadow:0 8px 22px rgba(37,99,235,.38)}
+.btn-main.stop{background:linear-gradient(135deg,#dc2626,#f43f5e);box-shadow:0 8px 22px rgba(220,38,38,.38)}
+.btn-main:active{transform:scale(.985)}
+.btn-ico{width:54px;height:54px;border-radius:17px;border:1px solid var(--border);background:var(--card);display:grid;place-items:center;padding:0}
+.btn-ico.active{color:var(--warn);border-color:var(--warn)}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin-top:10px}
+.tab{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 6px;border:0;background:none;color:var(--sub);font-size:11px;font-weight:600;border-radius:12px;position:relative}
+.tab.on{color:var(--accent);background:rgba(56,189,248,.10)}
+.tab .badge{position:absolute;top:3px;right:22%;min-width:16px;height:16px;border-radius:8px;background:var(--bad);color:#fff;font-size:10px;display:grid;place-items:center;padding:0 4px}
+.tab-body{max-height:min(44vh,400px);overflow-y:auto;margin-top:10px;padding-right:2px;-webkit-overflow-scrolling:touch}
+.sheet.collapsed .tab-body{display:none}
+
+.pane{display:flex;flex-direction:column;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.metric{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:9px 6px;text-align:center}
+.metric b{display:block;font-size:19px;font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent)}
+.metric span{font-size:11px;color:var(--sub)}
+.row{display:flex;gap:8px}
+.row>*{min-width:0}
+input[type=text],input[type=number],input[type=url],input:not([type]),select{width:100%;padding:12px;font-size:15px;border-radius:12px;border:1px solid var(--border);background:var(--card);outline:none}
+input:focus,select:focus{border-color:var(--accent)}
+input:disabled,select:disabled{opacity:.55}
+.shake{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-6px)}40%,80%{transform:translateX(6px)}}
+.status{text-align:center;font-size:12px;color:var(--sub);min-height:16px}
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:12px}
+.btn-row{display:flex;flex-wrap:wrap;gap:8px}
+.btn{border:1px solid var(--border);background:var(--card2);padding:9px 12px;border-radius:11px;font-size:13px;font-weight:600}
+.btn.primary{background:var(--accent);color:#06121f;border-color:transparent}
+.btn.danger{color:var(--bad)}
+.btn:active{transform:scale(.96)}
+.hint{font-size:12px;color:var(--sub);line-height:1.6}
+.hint a{color:var(--accent)}
+.set-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 2px;border-bottom:1px solid var(--border)}
+.set-row:last-child{border-bottom:0}
+.set-row b{display:block;font-size:14px;font-weight:600}
+.set-row small{display:block;font-size:11.5px;color:var(--sub);margin-top:1px;line-height:1.4}
+.sw{position:relative;width:46px;height:28px;flex:none}
+.sw input{position:absolute;inset:0;opacity:0;margin:0;z-index:1;cursor:pointer}
+.sw i{position:absolute;inset:0;border-radius:99px;background:rgba(148,163,184,.38);transition:.2s}
+.sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s;box-shadow:0 1px 4px rgba(0,0,0,.35)}
+.sw input:checked+i{background:var(--accent)}
+.sw input:checked+i::after{transform:translateX(18px)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:11px;padding:2px;flex:none}
+.seg button{border:0;background:none;padding:6px 10px;border-radius:9px;font-size:12.5px;font-weight:600;color:var(--sub)}
+.seg button.on{background:var(--accent);color:#06121f}
+.sec-t{font-size:12px;font-weight:700;color:var(--sub);letter-spacing:.04em;margin:4px 2px 0}
+.cam-count{display:flex;align-items:baseline;gap:8px;margin-bottom:10px}
+.cam-count b{font-size:26px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}
+.near-item,.fcard{display:flex;align-items:center;gap:11px;padding:10px;border-radius:14px;background:var(--card);border:1px solid var(--border);cursor:pointer}
+.near-item .lim{width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid #e11d48;color:#111;font-size:12px;font-weight:800;display:grid;place-items:center;flex:none}
+.near-item .lim.none{border-color:#94a3b8;color:#64748b}
+.near-item .t,.fcard .t{flex:1;min-width:0;font-size:13.5px;font-weight:600}
+.near-item .t small,.fcard .t small{display:block;font-weight:400;color:var(--sub);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.near-item .d{font-weight:800;font-variant-numeric:tabular-nums;color:var(--accent);font-size:14px}
+.fcard .av{width:40px;height:40px;font-size:18px;flex:none}
+.fcard .eye{border:0;background:none;color:var(--sub);padding:6px}
+.fcard.muted{opacity:.5}
+.empty{text-align:center;color:var(--sub);font-size:13px;padding:18px 8px;line-height:1.7}
+
+.toast{position:absolute;left:50%;bottom:170px;transform:translateX(-50%);z-index:800;max-width:88%;padding:10px 16px;border-radius:14px;font-size:13px;font-weight:600;text-align:center;
+  opacity:0;pointer-events:none;transition:opacity .25s;background:var(--panel-solid);color:var(--text);border:1px solid var(--border);box-shadow:var(--shadow)}
+.toast.show{opacity:1}
+.modal{position:fixed;inset:0;z-index:2000;background:rgba(2,6,23,.55);display:grid;place-items:center;padding:18px}
+.modal-card{width:100%;max-width:380px;border-radius:22px;padding:18px;background:var(--panel-solid);display:flex;flex-direction:column;gap:10px}
+.modal-card h3{margin:0 0 2px;font-size:18px}
+.modal-card label{font-size:12px;color:var(--sub);font-weight:600}
+.modal-card .chk{display:flex;gap:8px;align-items:center;color:var(--text);font-size:13px;font-weight:500}
+.modal-card .chk input{width:18px;height:18px}
+
+/* ---- 電腦寬螢幕：面板固定在右側 ---- */
+@media (min-width:900px){
+  .app{flex-direction:row-reverse}
+  .sheet{width:410px;height:100%;border-radius:0;border-top:0;border-right:0;display:flex;flex-direction:column;padding-top:16px}
+  .grab{display:none}
+  .tab-body{max-height:none;flex:1;min-height:0}
+  .sheet.collapsed .tab-body{display:block}
+  .app.sheet-open .speedo{transform:none}
+  .toast{bottom:30px}
+}
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="topbar">
-    <div class="title"><span class="dot" id="liveDot"></span> 家庭即時定位</div>
-    <div style="display:flex;gap:6px">
-      <button class="btn-sm" id="ghostBtn" onclick="toggleGhost()">隱身:關</button>
-      <button class="btn-sm" onclick="exportCSV()">匯出CSV</button>
-      <button class="btn-sm" onclick="clearCloud()">清除軌跡</button>
-    </div>
-  </div>
-
-  <div class="map-wrap">
-    <div class="family-bar" id="familyBar"></div>
-    <div class="alert-banner" id="alertBanner"></div>
+  <div class="map-wrap" id="mapWrap">
     <div id="map"></div>
-    <button class="center-btn" onclick="recenter()" title="回到目前位置">🎯</button>
+
+    <div class="hud-top">
+      <div class="pill glass" id="sigPill" data-q="0">
+        <span class="bars" id="bars"><i></i><i></i><i></i><i></i></span>
+        <span id="sigTxt">GPS 未啟動</span>
+      </div>
+      <div class="fabs">
+        <button class="fab glass active" id="fabFollow" title="跟隨我的位置"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><circle cx="12" cy="12" r="8"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
+        <div class="fabwrap">
+          <button class="fab glass" id="fabLayer" title="地圖樣式"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5Z"/><path d="m3 13 9 5 9-5"/></svg></button>
+          <div class="layer-pop glass" id="layerPop" hidden>
+            <button data-v="auto">自動</button><button data-v="voyager">街道</button><button data-v="dark">暗色</button><button data-v="sat">衛星</button><button data-v="osm">標準</button>
+          </div>
+        </div>
+        <button class="fab glass" id="fabSound" title="提醒聲音">
+          <svg class="i s-on" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg>
+          <svg class="i s-off" viewBox="0 0 24 24" hidden><path d="M4 9v6h4l5 4V5L8 9H4Z"/><path d="m17 9 5 6M22 9l-5 6"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="hud-stack">
+      <div class="alert" id="camAlert" hidden>
+        <div class="a-ico"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg></div>
+        <div class="a-main">
+          <div class="a-t" id="alT">前方測速照相</div>
+          <div class="a-d"><b id="alD">--</b><span id="alU">m</span></div>
+          <div class="a-bar"><i id="alBar"></i></div>
+        </div>
+        <div class="limit" id="alLimit">--</div>
+      </div>
+      <div class="chips" id="chips"></div>
+    </div>
+
+    <div class="speedo glass" id="speedo">
+      <svg viewBox="0 0 120 120"><circle class="trk" cx="60" cy="60" r="50" transform="rotate(135 60 60)"/><circle class="val" id="gArc" cx="60" cy="60" r="50" transform="rotate(135 60 60)" stroke-dasharray="0.01 314.2"/></svg>
+      <div class="num"><b id="spNum">0</b><small>km/h</small></div>
+      <div class="hd" id="spHead">— —</div>
+      <div class="sp-limit" id="spLimit" hidden>--</div>
+    </div>
+
+    <div class="toast" id="toast"></div>
   </div>
 
-  <div class="panel">
-    <div class="metrics">
-      <div class="m-box"><div class="m-val" id="mSpeed">0.0</div><div class="m-lbl">時速 km/h</div></div>
-      <div class="m-box"><div class="m-val" id="mDist">0.00</div><div class="m-lbl">本次里程 km</div></div>
-      <div class="m-box"><div class="m-val" id="mAcc">--</div><div class="m-lbl">精度 m</div></div>
+  <div class="sheet glass collapsed" id="sheet">
+    <div class="grab" id="grab"></div>
+    <div class="actions">
+      <button class="btn-main" id="btn"><svg class="i" viewBox="0 0 24 24" style="fill:currentColor;stroke:none"><path d="M7 4.5v15l12-7.5-12-7.5Z"/></svg><span id="btnTxt">開始定位</span></button>
+      <button class="btn-ico" id="ghostBtn" title="隱身（不上傳位置）">
+        <svg class="i g-off" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="i g-on" viewBox="0 0 24 24" hidden><path d="M3 3l18 18"/><path d="M10.6 6.1A9.6 9.6 0 0 1 12 6c5 0 8.5 4 9.5 6a14 14 0 0 1-2.6 3.4M6.5 7.5A14 14 0 0 0 2.5 12c1 2 4.5 6 9.5 6 1.5 0 2.8-.4 4-.9"/><path d="M9.9 10a3 3 0 0 0 4.1 4.1"/></svg>
+      </button>
     </div>
-    <div class="row">
-      <input id="name" placeholder="你的名字（如：M）" maxlength="15" style="flex:1.2">
-      <input id="room" placeholder="房間代碼" maxlength="20" style="flex:1">
-      <select id="interval" style="flex:0.9">
-        <option value="5" selected>每 5 秒</option>
-        <option value="15">每 15 秒</option>
-        <option value="30">每 30 秒</option>
-        <option value="60">每 60 秒</option>
-      </select>
+    <nav class="tabs" id="tabs">
+      <button class="tab on" data-tab="track"><svg class="i" viewBox="0 0 24 24"><path d="m12 3 7 17-7-4-7 4 7-17Z"/></svg>定位</button>
+      <button class="tab" data-tab="family"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.2a5.5 5.5 0 0 1 4.5 5.3"/></svg>家人<span class="badge" id="famBadge" hidden>0</span></button>
+      <button class="tab" data-tab="cam"><svg class="i" viewBox="0 0 24 24"><path d="M4 8h3l1.5-2h7L17 8h3a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.5"/></svg>測速</button>
+      <button class="tab" data-tab="set"><svg class="i" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>設定</button>
+    </nav>
+
+    <div class="tab-body" id="tabBody">
+      <!-- 定位 -->
+      <section class="pane" id="pane-track">
+        <div class="grid3">
+          <div class="metric"><b id="mDist">0.00</b><span>里程 km</span></div>
+          <div class="metric"><b id="mTime">00:00</b><span>時間</span></div>
+          <div class="metric"><b id="mAvg">0</b><span>均速 km/h</span></div>
+          <div class="metric"><b id="mMax">0</b><span>最高 km/h</span></div>
+          <div class="metric"><b id="mAcc">--</b><span>精度 m</span></div>
+          <div class="metric"><b id="mAlt">--</b><span>海拔 m</span></div>
+        </div>
+        <div class="row">
+          <input id="name" placeholder="你的名字" maxlength="15" style="flex:1.2">
+          <input id="room" placeholder="房間代碼" maxlength="20" style="flex:1">
+          <select id="interval" style="flex:.9">
+            <option value="2">每 2 秒</option><option value="5" selected>每 5 秒</option><option value="15">每 15 秒</option><option value="30">每 30 秒</option><option value="60">每 60 秒</option>
+          </select>
+        </div>
+        <div class="status" id="status">準備就緒（相同房間代碼才能互相看位置）</div>
+      </section>
+
+      <!-- 家人 -->
+      <section class="pane" id="pane-family" hidden>
+        <div id="famList"></div>
+        <div class="btn-row"><button class="btn" id="btnFitAll">看全部人</button></div>
+      </section>
+
+      <!-- 測速 -->
+      <section class="pane" id="pane-cam" hidden>
+        <div class="card">
+          <div class="cam-count"><b id="camCount">0</b><span>個測速點</span><span class="hint" id="camSrc"></span></div>
+          <div class="btn-row">
+            <button class="btn primary" id="btnImport">匯入檔案</button>
+            <button class="btn" id="btnUrl">網址載入</button>
+            <button class="btn" id="btnMark">標記目前位置</button>
+            <button class="btn" id="btnPick">地圖點選新增</button>
+            <button class="btn" id="btnExport">匯出</button>
+            <button class="btn danger" id="btnClearCam">清除</button>
+          </div>
+          <input type="file" id="fileCam" hidden accept=".csv,.json,.geojson,.txt,text/csv,application/json">
+          <div class="row" id="urlRow" hidden style="margin-top:10px"><input type="url" id="camUrl" placeholder="貼上 CSV / JSON 網址"><button class="btn primary" id="btnUrlGo">載入</button></div>
+          <div class="hint" id="camHelp" style="margin-top:10px"></div>
+        </div>
+        <div class="card">
+          <div class="set-row"><div><b>測速照相提醒</b><small>前方有測速點時以橫幅、語音、嗶聲、震動提醒</small></div><label class="sw"><input type="checkbox" data-key="camOn"><i></i></label></div>
+          <div class="set-row"><div><b>語音播報</b></div><label class="sw"><input type="checkbox" data-key="camVoice"><i></i></label></div>
+          <div class="set-row"><div><b>嗶聲（越近越急促）</b></div><label class="sw"><input type="checkbox" data-key="camBeep"><i></i></label></div>
+          <div class="set-row"><div><b>震動</b><small>iPhone 不支援網頁震動</small></div><label class="sw"><input type="checkbox" data-key="camVibrate"><i></i></label></div>
+          <div class="set-row"><div><b>提醒距離</b></div><div class="seg" data-key="camDist"><button data-v="auto">自動</button><button data-v="300">300</button><button data-v="500">500</button><button data-v="1000">1000</button></div></div>
+          <div class="set-row"><div><b>超速容許值</b><small>超過「限速＋容許值」才提示超速</small></div><div class="seg" data-key="camTol"><button data-v="0">0</button><button data-v="5">+5</button><button data-v="10">+10</button></div></div>
+          <div class="set-row"><div><b>依方向過濾</b><small>只提醒同向測速點；方向欄位不準時可能漏報</small></div><label class="sw"><input type="checkbox" data-key="camDirFilter"><i></i></label></div>
+          <div class="set-row"><div><b>地圖顯示測速點</b><small>放大到街道層級才會顯示</small></div><label class="sw"><input type="checkbox" data-key="camShow"><i></i></label></div>
+          <div class="btn-row" style="margin-top:8px"><button class="btn" id="btnTest">測試提醒（語音／嗶聲）</button></div>
+        </div>
+        <div class="sec-t">離我最近的測速點</div>
+        <div id="camNear"></div>
+      </section>
+
+      <!-- 設定 -->
+      <section class="pane" id="pane-set" hidden>
+        <div class="card">
+          <div class="set-row"><div><b>主題</b></div><div class="seg" data-key="theme"><button data-v="auto">自動</button><button data-v="dark">深色</button><button data-v="light">淺色</button></div></div>
+          <div class="set-row"><div><b>GPS 平滑濾波</b><small>卡爾曼濾波，減少定位跳動與漂移</small></div><label class="sw"><input type="checkbox" data-key="smooth"><i></i></label></div>
+          <div class="set-row"><div><b>精度過濾</b><small>忽略誤差超過此值的定位點</small></div><div class="seg" data-key="accLimit"><button data-v="0">不過濾</button><button data-v="30">30</button><button data-v="60">60</button><button data-v="100">100</button></div></div>
+          <div class="set-row"><div><b>依車速自動縮放地圖</b></div><label class="sw"><input type="checkbox" data-key="autoZoom"><i></i></label></div>
+          <div class="set-row"><div><b>螢幕恆亮</b><small>網頁在背景時系統可能暫停定位與提醒</small></div><label class="sw"><input type="checkbox" data-key="keepAwake"><i></i></label></div>
+          <div class="set-row"><div><b>顯示行駛軌跡</b></div><label class="sw"><input type="checkbox" data-key="showTrail"><i></i></label></div>
+        </div>
+        <div class="btn-row"><button class="btn" id="btnCSV">匯出本次紀錄 CSV</button><button class="btn danger" id="btnClearCloud">清除雲端軌跡</button></div>
+        <div class="hint">地圖資料 © OpenStreetMap 貢獻者 © CARTO／Esri。測速點位置僅供參考，請依實際道路標誌與速限行駛。</div>
+      </section>
     </div>
-    <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
-    <div class="status" id="status">準備就緒（相同房間代碼才能互相看位置）</div>
+  </div>
+</div>
+
+<div class="modal" id="camModal" hidden>
+  <div class="modal-card glass">
+    <h3>新增測速點</h3>
+    <label>名稱／路段</label><input id="mcName" placeholder="例如：中山路與文化路口" maxlength="40">
+    <label>限速 (km/h)</label><input id="mcLimit" type="number" inputmode="numeric" value="50" min="10" max="130">
+    <label class="chk"><input type="checkbox" id="mcDir" checked> 只在這個行進方向提醒</label>
+    <div class="btn-row" style="justify-content:flex-end"><button class="btn" id="mcCancel">取消</button><button class="btn primary" id="mcSave">儲存</button></div>
   </div>
 </div>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
+'use strict';
 // ★ 填入你的 Firebase Realtime Database 網址（結尾不要加斜線）
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
 // ★ 預設房間代碼（也可直接在畫面上修改並儲存）
@@ -93,340 +362,822 @@ const DEFAULT_ROOM_CODE = "family888";
 // ★ 可選：設定安全地點（到/離提醒），radius 為公尺
 const SAFE_PLACES = [];
 
+/* ================= 基礎工具 ================= */
 const $ = id => document.getElementById(id);
-const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
-let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, totalMeters = 0;
-let isGhost = false, myRecords = [];
-let myMarker = null, myLine = null, myPath = [];
-const layers = {};
-const stayTracker = {};
-const zoneState = {};
-const hiddenFriends = JSON.parse(localStorage.getItem('gps_hidden_friends') || '{}');
-let map = null;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); }catch(e){ return d; } },
+  set(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); return true; }catch(e){ return false; } },
+  raw(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } },
+  setRaw(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+};
+const debounce = (f, ms) => { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => f(...a), ms); }; };
+const fbOK = () => !FIREBASE_URL.includes('你的專案名稱');
+const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4','#ec4899','#84cc16'];
 
-$('name').value = localStorage.getItem('gps_name') || '';
-$('room').value = localStorage.getItem('gps_room') || DEFAULT_ROOM_CODE;
+const DEF = {
+  theme:'dark', mapStyle:'auto', smooth:true, accLimit:60, autoZoom:true, keepAwake:true, showTrail:true,
+  camOn:true, camVoice:true, camBeep:true, camVibrate:true, camDist:'auto', camTol:0, camDirFilter:false, camShow:true, mute:false
+};
+const S = Object.assign({}, DEF, store.get('gps_settings_v2', {}));
+const saveS = () => store.set('gps_settings_v2', S);
 
-$('room').addEventListener('change', () => {
-  const r = getRoomCode();
-  localStorage.setItem('gps_room', r);
-  clearLocalFriendLayers();
-  syncFamily();
+/* ================= 地理運算 ================= */
+const R_EARTH = 6371000, rad = x => x * Math.PI / 180, deg = x => x * 180 / Math.PI;
+function dist(lat1, lng1, lat2, lng2){
+  const p1 = rad(lat1), p2 = rad(lat2), dp = p2 - p1, dl = rad(lng2 - lng1);
+  const a = Math.sin(dp/2)**2 + Math.cos(p1) * Math.cos(p2) * Math.sin(dl/2)**2;
+  return 2 * R_EARTH * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+function bearing(lat1, lng1, lat2, lng2){
+  const p1 = rad(lat1), p2 = rad(lat2), dl = rad(lng2 - lng1);
+  const y = Math.sin(dl) * Math.cos(p2), x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (deg(Math.atan2(y, x)) + 360) % 360;
+}
+const angDiff = (a, b) => { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; };
+const smoothAngle = (a, b, k) => { const d = ((b - a + 540) % 360) - 180; return (a + d * k + 360) % 360; };
+const compass = h => ['北','東北','東','東南','南','西南','西','西北'][Math.round(h / 45) % 8];
+const fmtDist = m => m < 1000 ? `${Math.round(m)} m` : `${(m / 1000).toFixed(1)} km`;
+const fmtDur = s => { s = Math.floor(s); const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), ss = s % 60; const p = n => String(n).padStart(2, '0'); return h ? `${h}:${p(m)}:${p(ss)}` : `${p(m)}:${p(ss)}`; };
+
+/* 卡爾曼濾波：依 GPS 精度加權平滑座標 */
+class GeoKalman {
+  constructor(q){ this.q = q; this.v = -1; }
+  reset(){ this.v = -1; }
+  process(lat, lng, acc, ts){
+    acc = Math.max(acc || 10, 1);
+    if (this.v < 0){ this.lat = lat; this.lng = lng; this.v = acc * acc; this.ts = ts; return; }
+    const dt = (ts - this.ts) / 1000;
+    if (dt > 0){ this.v += dt * this.q * this.q; this.ts = ts; }
+    const k = this.v / (this.v + acc * acc);
+    this.lat += k * (lat - this.lat); this.lng += k * (lng - this.lng); this.v = (1 - k) * this.v;
+  }
+}
+
+/* ================= 狀態 ================= */
+let map = null, tileLayer = null, camLayer = null, famLayer = null;
+let meMarker = null, meAcc = null, trailGlow = null, trailLine = null, alertRing = null;
+let watchId = null, wakeLock = null, lastSent = 0;
+let me = null, lastFix = null, jumpCount = 0, follow = true, speedClass = -1;
+const kal = new GeoKalman(3);
+const gps = {speed: 0, heading: null, acc: null, alt: null};
+let totalMeters = 0, movingSec = 0, startedAt = 0, maxSpeed = 0;
+let myPath = [], myRecords = [];
+let isGhost = false;
+let OFFICIAL = [], CUSTOM = [], CAMS = [];
+let addMode = false, pendingCam = null;
+const camState = {warned: {}, near: {}, active: null, lastBeep: 0, lastOver: 0};
+const stayTracker = {}, zoneState = {};
+const hiddenFriends = store.get('gps_hidden_friends', {});
+const fam = {};          // 家人圖層 {name:{marker,line,...}}
+let famData = [];
+let lastTrailFetch = 0;
+
+/* ================= 提示 / 聲音 ================= */
+let toastTimer;
+function toast(msg, ms = 2600){
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), ms);
+}
+let actx = null;
+function unlockAudio(){
+  try{ actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === 'suspended') actx.resume(); }catch(e){}
+}
+function beep(freq = 880, dur = .12, vol = .35){
+  if (!actx || S.mute) return;
+  try{
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = 'sine'; o.frequency.value = freq;
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g); g.connect(actx.destination); o.start(t); o.stop(t + dur + .03);
+  }catch(e){}
+}
+function speak(text){
+  if (S.mute || !S.camVoice || !('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text); u.lang = 'zh-TW'; u.rate = 1.05; u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+function vibrate(p){ if (S.camVibrate && !S.mute && navigator.vibrate) try{ navigator.vibrate(p); }catch(e){} }
+const voiceDist = d => d >= 950 ? `${(d / 1000).toFixed(1)}公里` : `${Math.max(50, Math.round(d / 50) * 50)}公尺`;
+
+/* ================= 設定 / 主題 / 地圖樣式 ================= */
+const TILES = {
+  voyager:{url:'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', o:{subdomains:'abcd', maxZoom:20, attribution:'&copy; OpenStreetMap &copy; CARTO'}},
+  dark:{url:'https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', o:{subdomains:'abcd', maxZoom:20, attribution:'&copy; OpenStreetMap &copy; CARTO'}},
+  sat:{url:'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', o:{maxZoom:19, attribution:'Tiles &copy; Esri'}},
+  osm:{url:'https://tile.openstreetmap.org/{z}/{x}/{y}.png', o:{maxZoom:19, attribution:'&copy; OpenStreetMap'}}
+};
+function applyTheme(){
+  let t = S.theme;
+  if (t === 'auto') t = matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+  document.documentElement.dataset.theme = t;
+  document.querySelector('meta[name=theme-color]').content = t === 'light' ? '#eaf0f7' : '#0a0f1d';
+  applyMapStyle();
+}
+function applyMapStyle(){
+  if (!map) return;
+  let k = S.mapStyle;
+  if (k === 'auto') k = document.documentElement.dataset.theme === 'light' ? 'voyager' : 'dark';
+  if (tileLayer) map.removeLayer(tileLayer);
+  tileLayer = L.tileLayer(TILES[k].url, TILES[k].o).addTo(map);
+  tileLayer.setZIndex(0);
+  document.querySelectorAll('#layerPop button').forEach(b => b.classList.toggle('on', b.dataset.v === S.mapStyle));
+}
+function updateSoundFab(){
+  $('fabSound').querySelector('.s-on').toggleAttribute('hidden', !!S.mute);
+  $('fabSound').querySelector('.s-off').toggleAttribute('hidden', !S.mute);
+  $('fabSound').classList.toggle('active', !S.mute);
+}
+function bindSettings(){
+  document.querySelectorAll('[data-key]').forEach(el => {
+    const key = el.dataset.key;
+    if (el.classList.contains('seg')){
+      const paint = () => el.querySelectorAll('button').forEach(b => b.classList.toggle('on', String(S[key]) === b.dataset.v));
+      paint();
+      el.querySelectorAll('button').forEach(b => b.onclick = () => {
+        const v = b.dataset.v; S[key] = (v !== '' && !isNaN(v)) ? Number(v) : v;
+        saveS(); paint(); onSetting(key);
+      });
+    } else if (el.type === 'checkbox'){
+      el.checked = !!S[key];
+      el.onchange = () => { S[key] = el.checked; saveS(); onSetting(key); };
+    }
+  });
+}
+function onSetting(key){
+  if (key === 'theme') applyTheme();
+  else if (key === 'camShow') renderCams();
+  else if (key === 'showTrail' && trailLine){
+    trailGlow.setLatLngs(S.showTrail ? myPath : []); trailLine.setLatLngs(S.showTrail ? myPath : []);
+  } else if (key === 'camOn' && !S.camOn) setActive(null);
+  else if (key === 'smooth') kal.reset();
+}
+
+/* ================= 地圖初始化 ================= */
+function initMap(){
+  if (typeof window.L === 'undefined'){ toast('地圖元件載入失敗（需要網路），測速提醒仍可運作', 5000); return; }
+  const lp = store.get('gps_last_pos', null);
+  map = L.map('map', {zoomControl:false, preferCanvas:true}).setView(lp ? [lp.lat, lp.lng] : [25.033, 121.565], lp ? 16 : 13);
+  L.control.zoom({position:'bottomright'}).addTo(map);
+  map.attributionControl.setPrefix('Leaflet');
+  camLayer = L.layerGroup().addTo(map);
+  famLayer = L.layerGroup().addTo(map);
+  applyMapStyle();
+  SAFE_PLACES.forEach(p => L.circle([p.lat, p.lng], {radius:p.radius, color:'#22c55e', fillOpacity:.12}).addTo(map).bindTooltip(`📍 ${p.name}`));
+  map.on('dragstart', () => setFollow(false));
+  map.on('moveend', debounce(renderCams, 250));
+  map.on('click', onMapClick);
+  if ('ResizeObserver' in window) new ResizeObserver(() => {
+    map.invalidateSize({pan:false});
+    if (follow && me) map.panTo([me.lat, me.lng], {animate:false});   // 面板展開/收合後，讓目前位置回到畫面中央
+  }).observe($('mapWrap'));
+  setTimeout(() => map.invalidateSize(), 300);
+}
+function setFollow(v){ follow = v; $('fabFollow').classList.toggle('active', v); }
+function recenter(){
+  setFollow(true); speedClass = -1;
+  if (me && map) followMe(true);
+  else toast('還沒有定位資料，請先按「開始定位」');
+}
+function followMe(force){
+  if (!map || !me || (!follow && !force)) return;
+  const k = (gps.speed || 0) * 3.6;
+  const cls = k < 45 ? 0 : k < 75 ? 1 : k < 105 ? 2 : 3;
+  const ll = [me.lat, me.lng];
+  if (S.autoZoom && (cls !== speedClass || force)){
+    speedClass = cls; map.setView(ll, [17, 16, 15, 14][cls], {animate:true, duration:.7});
+  } else if (speedClass === -1){
+    speedClass = cls; map.setView(ll, Math.max(map.getZoom(), 16), {animate:true, duration:.7});
+  } else map.panTo(ll, {animate:true, duration:.5, easeLinearity:1});
+}
+
+/* ================= 我的標記 ================= */
+function meIcon(){
+  return L.divIcon({className:'me-icon', iconSize:[44,44], iconAnchor:[22,22],
+    html:'<div class="me-box"><div class="me-pulse"></div><div class="me-dot"></div><div class="me-arrow"><svg viewBox="0 0 44 44"><path d="M22 5 L34 36 L22 29.5 L10 36 Z" fill="#38bdf8" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg></div></div>'});
+}
+function updateMeMarker(lat, lng, acc){
+  if (!map) return;
+  const ll = [lat, lng];
+  if (!meMarker){
+    meAcc = L.circle(ll, {radius:acc, color:'#38bdf8', weight:1, fillColor:'#38bdf8', fillOpacity:.12, interactive:false}).addTo(map);
+    trailGlow = L.polyline([], {color:'#38bdf8', weight:11, opacity:.16, lineCap:'round', interactive:false}).addTo(map);
+    trailLine = L.polyline([], {color:'#38bdf8', weight:4, opacity:.95, lineCap:'round', lineJoin:'round', interactive:false}).addTo(map);
+    meMarker = L.marker(ll, {icon:meIcon(), zIndexOffset:1000, interactive:false}).addTo(map);
+  }
+  meMarker.setLatLng(ll); meAcc.setLatLng(ll).setRadius(Math.max(acc || 5, 3));
+  myPath.push(ll); if (myPath.length > 4000) myPath.splice(0, 500);
+  if (S.showTrail){ trailGlow.setLatLngs(myPath); trailLine.setLatLngs(myPath); }
+  const el = meMarker.getElement();
+  if (el){
+    el.classList.toggle('has-heading', gps.heading != null);
+    const a = el.querySelector('.me-arrow'); if (a && gps.heading != null) a.style.transform = `rotate(${gps.heading}deg)`;
+  }
+}
+
+/* ================= 定位核心 ================= */
+function updateSignal(acc){
+  const n = acc == null ? 0 : acc <= 10 ? 4 : acc <= 25 ? 3 : acc <= 60 ? 2 : 1;
+  document.querySelectorAll('#bars i').forEach((e, i) => e.classList.toggle('on', i < n));
+  $('sigPill').dataset.q = n;
+  $('sigTxt').textContent = acc == null ? (watchId !== null ? '搜尋衛星…' : 'GPS 未啟動') : `GPS ±${Math.round(acc)} m`;
+}
+async function keepAwake(){
+  try{ if (S.keepAwake && 'wakeLock' in navigator && !wakeLock) wakeLock = await navigator.wakeLock.request('screen'); }catch(e){}
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && watchId !== null){ wakeLock = null; keepAwake(); }
 });
 
-function getRoomCode() {
-  return ($('room').value.trim() || DEFAULT_ROOM_CODE);
-}
-
-if (typeof window.L !== 'undefined' && $('map')) {
-  map = L.map('map', {zoomControl: false}).setView([25.033, 121.565], 13);
-  L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-    maxZoom: 19,
-    attribution: 'Tiles &copy; Esri'
-  }).addTo(map);
-  SAFE_PLACES.forEach(p => {
-    L.circle([p.lat, p.lng], {radius: p.radius, color: '#22c55e', fillOpacity: 0.12}).addTo(map)
-      .bindTooltip(`📍 ${p.name}`, {permanent: false});
-  });
-  setTimeout(() => map.invalidateSize(), 300);
-} else {
-  $('status').textContent = '地圖元件載入失敗，請檢查網路或瀏覽器外掛';
-}
-
-function clearLocalFriendLayers() {
-  if (map) {
-    Object.values(layers).forEach(l => {
-      map.removeLayer(l.line);
-      map.removeLayer(l.dot);
-    });
+function startTrack(){
+  const dev = cleanName($('name').value);
+  if (!dev && fbOK()){
+    expand('track'); const n = $('name'); n.classList.remove('shake'); void n.offsetWidth; n.classList.add('shake'); n.focus();
+    toast('請先輸入你的名字（例如：M）'); return;
   }
-  for (const k in layers) delete layers[k];
-  $('familyBar').innerHTML = '';
-}
-
-function toggleFriendVisibility(name, pos) {
-  hiddenFriends[name] = !hiddenFriends[name];
-  localStorage.setItem('gps_hidden_friends', JSON.stringify(hiddenFriends));
-  const isHidden = !!hiddenFriends[name];
-  if (layers[name] && map) {
-    if (isHidden) {
-      map.removeLayer(layers[name].line);
-      map.removeLayer(layers[name].dot);
-    } else {
-      layers[name].line.addTo(map);
-      layers[name].dot.addTo(map);
-      if (pos) map.setView(pos, 17);
-    }
-  }
-  syncFamily();
-}
-
-function showAlert(msg) {
-  const el = $('alertBanner');
-  el.textContent = msg;
-  el.style.display = 'block';
-  clearTimeout(window._alertTimer);
-  window._alertTimer = setTimeout(() => { el.style.display = 'none'; }, 6000);
-}
-
-function formatStay(ms) {
-  const mins = Math.floor(ms / 60000);
-  if (mins < 1) return '剛抵達';
-  if (mins < 60) return `停留 ${mins} 分`;
-  const hrs = Math.floor(mins / 60);
-  return `停留 ${hrs} 時 ${mins % 60} 分`;
-}
-
-function calcDist(lat1, lon1, lat2, lon2) {
-  const R = 6371000, p1 = lat1*Math.PI/180, p2 = lat2*Math.PI/180;
-  const dp = (lat2-lat1)*Math.PI/180, dl = (lon2-lon1)*Math.PI/180;
-  const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
-  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-}
-
-function recenter() {
-  if (map && lastPos) map.setView([lastPos.lat, lastPos.lng], 17);
-}
-
-function toggleGhost() {
-  isGhost = !isGhost;
-  const btn = $('ghostBtn');
-  btn.textContent = isGhost ? '隱身:開' : '隱身:關';
-  btn.classList.toggle('active', isGhost);
-  updateDot();
-  $('status').textContent = isGhost ? '隱身模式已開啟（停止上傳雲端位置）' : '已恢復雲端位置上傳';
-}
-
-function updateDot() {
-  const dot = $('liveDot');
-  dot.classList.remove('on', 'ghost');
-  if (watchId !== null) dot.classList.add(isGhost ? 'ghost' : 'on');
-}
-
-async function keepAwake() {
-  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
-}
-
-function toggle() { watchId === null ? start() : stop(); }
-
-function start() {
-  const dev = $('name').value.trim();
-  const room = getRoomCode();
-  if (!dev) { alert('請先輸入你的名字（例如：M）'); return; }
-  if (!navigator.geolocation) { $('status').textContent = '瀏覽器不支援 GPS'; return; }
-
-  localStorage.setItem('gps_name', dev);
-  localStorage.setItem('gps_room', room);
-  $('name').disabled = true;
-  $('room').disabled = true;
-  $('interval').disabled = true;
-  totalMeters = 0; lastPos = null; myPath = [];
-  if (map && myLine) myLine.setLatLngs([]);
-  updateDot();
-  keepAwake();
-
-  watchId = navigator.geolocation.watchPosition(onPos, () => {
-    $('status').textContent = '定位訊號搜尋中…請確認已允許位置權限';
-  }, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
-
-  $('btn').textContent = '⏹ 停止分享位置';
-  $('btn').className = 'btn-main stop';
+  if (!navigator.geolocation){ $('status').textContent = '瀏覽器不支援 GPS'; return; }
+  if (!window.isSecureContext){ $('status').textContent = '需要 HTTPS 才能定位，請用 https:// 開啟'; toast('需要 HTTPS 才能使用定位'); return; }
+  const room = getRoom();
+  store.setRaw('gps_name', $('name').value.trim()); store.setRaw('gps_room', room);
+  ['name', 'room', 'interval'].forEach(id => $(id).disabled = true);
+  totalMeters = 0; movingSec = 0; maxSpeed = 0; startedAt = Date.now(); lastFix = null; jumpCount = 0; kal.reset();
+  gps.speed = 0; gps.heading = null; speedClass = -1; myPath = [];
+  if (trailLine){ trailLine.setLatLngs([]); trailGlow.setLatLngs([]); }
+  setFollow(true);
+  unlockAudio(); keepAwake();
+  watchId = navigator.geolocation.watchPosition(onPos, onGeoErr, {enableHighAccuracy:true, maximumAge:0, timeout:20000});
+  $('btn').classList.add('stop'); $('btnTxt').textContent = '停止定位';
+  $('btn').querySelector('svg').innerHTML = '<rect x="6" y="6" width="12" height="12" rx="2"/>';
+  updateSignal(null);
   $('status').textContent = `正在取得衛星座標（房間：${room}）…`;
 }
-
-function stop() {
+function stopTrack(){
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
-  if (wakeLock) { wakeLock.release(); wakeLock = null; }
-  $('name').disabled = false;
-  $('room').disabled = false;
-  $('interval').disabled = false;
-  updateDot();
-  $('btn').textContent = '▶ 開始分享我的位置';
-  $('btn').className = 'btn-main';
-  $('status').textContent = '已停止分享位置';
+  if (wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+  ['name', 'room', 'interval'].forEach(id => $(id).disabled = false);
+  $('btn').classList.remove('stop'); $('btnTxt').textContent = '開始定位';
+  $('btn').querySelector('svg').innerHTML = '<path d="M7 4.5v15l12-7.5-12-7.5Z"/>';
+  gps.speed = 0; setActive(null); updateSpeedo(); updateSignal(null);
+  $('status').textContent = '已停止定位';
+}
+function onGeoErr(e){
+  const m = {1:'定位權限被拒絕，請到瀏覽器設定允許位置', 2:'無法取得位置（GPS 訊號不佳）', 3:'定位逾時，持續搜尋中…'};
+  $('status').textContent = m[e.code] || e.message;
+  if (e.code === 1){ stopTrack(); toast(m[1], 4000); }
 }
 
-function updateMyMapMarker(lat, lng, timeStr) {
-  if (!map) return;
-  const labelName = $('name').value.trim() || '我';
-  const pos = [lat, lng];
+function onPos(pos){
+  const c = pos.coords, ts = pos.timestamp || Date.now();
+  gps.acc = c.accuracy; updateSignal(c.accuracy);
+  if (S.accLimit > 0 && c.accuracy > S.accLimit){
+    if (!lastFix && c.accuracy <= Math.max(S.accLimit * 2, 150)) { /* 首次定位放寬，讓畫面先有位置 */ }
+    else { $('status').textContent = `訊號較弱（±${Math.round(c.accuracy)} m），等待更準確的定位…`; return; }
+  }
+  if (lastFix){
+    const dt = (ts - lastFix.ts) / 1000;
+    if (dt <= 0) return;
+    const raw = dist(lastFix.lat, lastFix.lng, c.latitude, c.longitude);
+    if (dt < 30 && raw / dt > 90 && jumpCount < 3){ jumpCount++; return; }   // 位置突然跳動，丟棄
+    jumpCount = 0;
+  }
+  let lat = c.latitude, lng = c.longitude;
+  if (S.smooth){
+    kal.q = Math.max(3, (gps.speed || 0) * 1.1);
+    kal.process(lat, lng, c.accuracy, ts); lat = kal.lat; lng = kal.lng;
+  }
+  const dt = lastFix ? (ts - lastFix.ts) / 1000 : 0;
+  const d = lastFix ? dist(lastFix.lat, lastFix.lng, lat, lng) : 0;
 
-  if (!myLine) myLine = L.polyline([], {color: '#3b82f6', weight: 4, opacity: 0.85}).addTo(map);
-  myPath.push(pos);
-  myLine.setLatLngs(myPath);
+  // 速度
+  let sp = null;
+  if (c.speed != null && !isNaN(c.speed) && c.speed >= 0) sp = c.speed;
+  else if (lastFix && dt > .5) sp = d / dt;
+  if (sp == null) sp = gps.speed || 0;
+  if (sp < .8) sp = 0;
+  gps.speed = lastFix ? gps.speed * .4 + sp * .6 : sp;
+  if (gps.speed < .5) gps.speed = 0;
 
-  if (!myMarker) {
-    myMarker = L.circleMarker(pos, {
-      radius: 9, color: '#ffffff', weight: 2.5, fillColor: '#3b82f6', fillOpacity: 1
-    }).addTo(map).bindTooltip(`${labelName} (${timeStr})`, {permanent: true, direction: 'top', offset: [0, -8]});
+  // 方向
+  let hd = null;
+  if (c.heading != null && !isNaN(c.heading) && sp > 1.5) hd = c.heading;
+  else if (lastFix && d > 6 && sp > 1.5) hd = bearing(lastFix.lat, lastFix.lng, lat, lng);
+  if (hd != null) gps.heading = gps.heading == null ? hd : smoothAngle(gps.heading, hd, .5);
+  if (gps.speed < .5 && gps.heading != null && sp === 0) { /* 靜止時保留最後方向 */ }
+
+  // 里程（靜止漂移不計）
+  if (lastFix){
+    const thr = Math.max(3, Math.min(c.accuracy, 40) * .5);
+    if ((d >= thr || gps.speed > 1.5) && d < 2000) totalMeters += d;
+    else { lat = lastFix.lat; lng = lastFix.lng; }
+    if (gps.speed > 1.5) movingSec += Math.min(dt, 10);
+  }
+  gps.alt = (c.altitude != null && !isNaN(c.altitude)) ? c.altitude : null;
+  maxSpeed = Math.max(maxSpeed, gps.speed * 3.6);
+
+  lastFix = {lat, lng, ts};
+  me = {lat, lng, ts};
+  store.set('gps_last_pos', {lat, lng});
+
+  updateMeMarker(lat, lng, c.accuracy);
+  followMe();
+  updateSpeedo(); updateMetrics(c.accuracy);
+  checkSafePlaces(cleanName($('name').value) || '我', lat, lng);
+  evalCameras();
+  upload(lat, lng, c, ts);
+}
+
+/* ================= 儀表 / 數據 ================= */
+function updateSpeedo(){
+  const k = (gps.speed || 0) * 3.6, kk = Math.round(k);
+  $('spNum').textContent = kk;
+  const arc = $('gArc'), len = Math.min(k / 140, 1) * 235.6;
+  arc.setAttribute('stroke-dasharray', `${Math.max(len, .01)} 314.2`);
+  arc.style.opacity = k < .5 ? 0 : 1;
+  const a = camState.active, lim = a && a.c.limit;
+  const over = lim && k > lim + S.camTol;
+  arc.style.stroke = over ? 'var(--bad)' : (lim ? 'var(--ok)' : (k > 120 ? 'var(--bad)' : k > 100 ? 'var(--warn)' : 'var(--ok)'));
+  $('speedo').classList.toggle('over', !!over);
+  const sl = $('spLimit'); sl.hidden = !lim; if (lim) sl.textContent = lim;
+  $('spHead').textContent = gps.heading != null ? `${compass(gps.heading)} ${Math.round(gps.heading)}°` : '— —';
+}
+function updateMetrics(acc){
+  $('mDist').textContent = (totalMeters / 1000).toFixed(2);
+  $('mTime').textContent = fmtDur((Date.now() - startedAt) / 1000);
+  $('mAvg').textContent = movingSec > 5 ? Math.round(totalMeters / movingSec * 3.6) : 0;
+  $('mMax').textContent = Math.round(maxSpeed);
+  $('mAcc').textContent = acc != null ? `±${Math.round(acc)}` : '--';
+  $('mAlt').textContent = gps.alt != null ? Math.round(gps.alt) : '--';
+  const t = new Date().toLocaleTimeString('zh-TW', {hour12:false});
+  if (!lastSentStatusLocked) $('status').textContent = `✔ 定位中（${t}）精度 ±${Math.round(acc)} m`;
+}
+let lastSentStatusLocked = false;
+
+/* ================= 測速點資料 ================= */
+const HMAP = {
+  lat:['latitude','lat','緯度','y'], lng:['longitude','lon','lng','long','經度','x'],
+  limit:['limit','speedlimit','速限','限速','最高速限','速限kmh','speed'],
+  addr:['address','addr','地址','地點','設置地點','路段','位置','name','名稱'],
+  city:['cityname','city','縣市'], region:['regionname','region','district','區域','鄉鎮市區'],
+  dir:['direct','direction','dir','方向','行向','拍攝方向'], dept:['deptnm','單位','管轄單位']
+};
+const normKey = k => String(k).toLowerCase().replace(/[\s_\-()（）\/]/g, '');
+function pick(rec, keys){
+  const ks = Object.keys(rec);
+  for (const want of keys){ const hit = ks.find(k => k === normKey(want)); if (hit !== undefined && rec[hit] !== '' && rec[hit] != null) return rec[hit]; }
+  for (const want of keys){
+    if (!(/[^\x00-\x7f]/.test(want) || want.length >= 6)) continue;
+    const hit = ks.find(k => k.includes(normKey(want))); if (hit !== undefined && rec[hit] !== '' && rec[hit] != null) return rec[hit];
+  }
+  return null;
+}
+function parseDir(s){
+  if (s == null || s === '') return null; s = String(s).trim();
+  if (/雙向|全向|不分|各向|兩向|全部/.test(s)) return null;
+  if (/^\d{1,3}(\.\d+)?$/.test(s) && Number(s) <= 360) return Number(s) % 360;
+  const mp = {'北':0,'東北':45,'東':90,'東南':135,'南':180,'西南':225,'西':270,'西北':315};
+  const D = '(東北|東南|西北|西南|[東西南北])';
+  let m = s.match(new RegExp(D + '\\s*向\\s*' + D)); if (m) return mp[m[2]];
+  m = s.match(new RegExp(D + '(?:上|下|向|行|駛)')); if (m) return mp[m[1]];
+  return null;
+}
+function recToCam(rec){
+  let lat = parseFloat(pick(rec, HMAP.lat)), lng = parseFloat(pick(rec, HMAP.lng));
+  if (isNaN(lat) || isNaN(lng)) return null;
+  if (Math.abs(lat) > 90 && Math.abs(lng) <= 90){ const t = lat; lat = lng; lng = t; }
+  if (Math.abs(lat) > 90 || Math.abs(lng) > 180 || (lat === 0 && lng === 0)) return null;
+  const lm = String(pick(rec, HMAP.limit) ?? '').match(/\d+/);
+  let limit = lm ? parseInt(lm[0], 10) : null; if (limit != null && (limit < 10 || limit > 130)) limit = null;
+  const dirTxt = pick(rec, HMAP.dir);
+  const city = pick(rec, HMAP.city), region = pick(rec, HMAP.region), a0 = String(pick(rec, HMAP.addr) ?? '');
+  const addr = ((city && !a0.includes(city) ? city : '') + (region && !a0.includes(region) ? region : '') + a0).trim();
+  return {lat, lng, limit, dirTxt: dirTxt ? String(dirTxt) : '', dirDeg: parseDir(dirTxt), addr};
+}
+function parseCSV(text){
+  text = text.replace(/^﻿/, '');
+  const first = text.split(/\r?\n/, 1)[0];
+  const cnt = ch => first.split(ch).length;
+  const delim = cnt('\t') > cnt(',') ? '\t' : cnt(';') > cnt(',') ? ';' : ',';
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < text.length; i++){
+    const ch = text[i];
+    if (q){ if (ch === '"'){ if (text[i + 1] === '"'){ cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === delim){ row.push(cur); cur = ''; }
+    else if (ch === '\n'){ row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur !== '' || row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim() !== ''));
+}
+function parseCameraText(text){
+  const out = []; let bad = 0; const t = text.trim();
+  let records = [];
+  if (t[0] === '{' || t[0] === '['){
+    const j = JSON.parse(t); let arr;
+    if (Array.isArray(j)) arr = j;
+    else if (j.features) arr = j.features.map(f => Object.assign({}, f.properties || {}, {lng:f.geometry && f.geometry.coordinates && f.geometry.coordinates[0], lat:f.geometry && f.geometry.coordinates && f.geometry.coordinates[1]}));
+    else arr = j.cameras || j.data || j.records || j.result || Object.values(j).find(Array.isArray) || [];
+    records = arr.map(o => { const r = {}; if (Array.isArray(o)){ r.lat = o[0]; r.lng = o[1]; r.limit = o[2]; } else Object.keys(o).forEach(k => r[normKey(k)] = o[k]); return r; });
   } else {
-    myMarker.setLatLng(pos).setTooltipContent(`${labelName} (${timeStr})`);
+    const rows = parseCSV(t); if (rows.length < 2) throw new Error('檔案沒有資料列');
+    const hdr = rows[0].map(normKey);
+    records = rows.slice(1).map(r => { const o = {}; hdr.forEach((h, i) => o[h] = (r[i] ?? '').trim()); return o; });
+  }
+  const seen = new Set();
+  for (const rec of records){
+    const c = recToCam(rec); if (!c){ bad++; continue; }
+    const key = `${c.lat.toFixed(5)},${c.lng.toFixed(5)},${c.dirDeg}`;
+    if (seen.has(key)) continue; seen.add(key); out.push(c);
+  }
+  return {cams: out, bad};
+}
+function rebuildCams(){
+  OFFICIAL.forEach((c, i) => { c.id = 'o' + i; c.custom = false; });
+  CAMS = OFFICIAL.concat(CUSTOM);
+  $('camCount').textContent = CAMS.length.toLocaleString();
+  $('camSrc').textContent = CUSTOM.length ? `（官方 ${OFFICIAL.length.toLocaleString()}＋自訂 ${CUSTOM.length}）` : '';
+  $('camHelp').innerHTML = OFFICIAL.length ? '資料已儲存在這支手機，離線也能提醒。' :
+    '尚未載入官方測速點資料。請到 <a href="https://scidm.nchc.org.tw/en/dataset/best_wish7320" target="_blank" rel="noopener">政府開放資料「測速執法設置點」</a>（或到 data.gov.tw 搜尋最新版）下載 CSV，再按「匯入檔案」。只需匯入一次。移動式測速不在資料內，仍需留意路旁標示。';
+  renderCams(); updateNear();
+}
+function saveCams(){
+  const packed = OFFICIAL.map(c => [+c.lat.toFixed(6), +c.lng.toFixed(6), c.limit || 0, c.dirTxt || '', c.addr || '']);
+  const ok1 = store.set('gps_cams_official', packed);
+  const ok2 = store.set('gps_cams_custom', CUSTOM.map(c => [c.lat, c.lng, c.limit || 0, c.dirTxt || '', c.addr || '', c.dirDeg == null ? '' : c.dirDeg]));
+  if (!ok1 || !ok2) toast('儲存空間不足，測速點無法保存在手機上');
+}
+function loadCams(){
+  OFFICIAL = store.get('gps_cams_official', []).map(a => ({lat:a[0], lng:a[1], limit:a[2] || null, dirTxt:a[3], dirDeg:parseDir(a[3]), addr:a[4]}));
+  CUSTOM = store.get('gps_cams_custom', []).map((a, i) => ({lat:a[0], lng:a[1], limit:a[2] || null, dirTxt:a[3], dirDeg:a[5] === '' || a[5] == null ? parseDir(a[3]) : a[5], addr:a[4], custom:true, id:'u' + i}));
+  rebuildCams();
+}
+function importText(text, label){
+  try{
+    const {cams, bad} = parseCameraText(text);
+    if (!cams.length){ toast('沒有讀到有效的座標，請確認檔案含緯度/經度欄位', 4500); return; }
+    OFFICIAL = cams; saveCams(); rebuildCams();
+    toast(`已匯入 ${cams.length.toLocaleString()} 個測速點${bad ? `（略過 ${bad} 筆無效）` : ''}`, 4000);
+    if (map && me) map.setView([me.lat, me.lng], map.getZoom());
+  }catch(e){ toast('匯入失敗：' + e.message, 4500); }
+}
+async function loadFromUrl(){
+  const u = $('camUrl').value.trim(); if (!u) return;
+  try{
+    toast('下載中…');
+    const r = await fetch(u); if (!r.ok) throw new Error('HTTP ' + r.status);
+    importText(await r.text(), u);
+  }catch(e){ toast('網址載入失敗（可能被來源網站的跨網域限制擋住），請改用下載檔案後「匯入檔案」', 6000); }
+}
+function exportCams(){
+  if (!CAMS.length){ toast('沒有測速點可匯出'); return; }
+  const rows = [['CityName_Address','Longitude','Latitude','direct','limit']].concat(CAMS.map(c => [c.addr || '', c.lng, c.lat, c.dirTxt || '', c.limit || '']));
+  download(`speedcams_${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'));
+}
+const csvCell = v => { v = String(v ?? ''); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+function download(name, text){
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(["﻿" + text], {type:'text/csv'})); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+}
+
+/* 自訂測速點 */
+function openCamModal(lat, lng, heading){
+  pendingCam = {lat, lng, heading};
+  $('mcName').value = ''; $('mcDir').checked = heading != null; $('mcDir').disabled = heading == null;
+  $('camModal').hidden = false; setTimeout(() => $('mcName').focus(), 50);
+}
+function saveCustomCam(){
+  if (!pendingCam) return;
+  const limit = parseInt($('mcLimit').value, 10);
+  const useDir = $('mcDir').checked && pendingCam.heading != null;
+  CUSTOM.push({lat:pendingCam.lat, lng:pendingCam.lng, limit:(limit >= 10 && limit <= 130) ? limit : null,
+    dirTxt:useDir ? `${compass(pendingCam.heading)}向` : '', dirDeg:useDir ? Math.round(pendingCam.heading) : null,
+    addr:$('mcName').value.trim() || '自訂測速點', custom:true});
+  CUSTOM.forEach((c, i) => c.id = 'u' + i);
+  pendingCam = null; $('camModal').hidden = true;
+  saveCams(); rebuildCams(); toast('已新增測速點');
+}
+function delCam(id){
+  const i = CUSTOM.findIndex(c => c.id === id); if (i < 0) return;
+  CUSTOM.splice(i, 1); saveCams(); rebuildCams(); if (map) map.closePopup(); toast('已刪除');
+}
+function onMapClick(e){
+  if (!addMode) return;
+  addMode = false; openCamModal(e.latlng.lat, e.latlng.lng, null);
+}
+
+/* 地圖上的測速點 */
+function camPopup(c){
+  const bits = [`<b>${esc(c.addr || '測速照相')}</b>`];
+  bits.push(c.limit ? `限速 <b>${c.limit}</b> km/h` : '限速：資料未提供');
+  if (c.dirTxt) bits.push(`方向：${esc(c.dirTxt)}`);
+  if (c.custom) bits.push(`<button class="btn danger" style="margin-top:6px" onclick="delCam('${c.id}')">刪除此點</button>`);
+  return bits.join('<br>');
+}
+function renderCams(){
+  if (!map || !camLayer) return;
+  camLayer.clearLayers();
+  if (!S.camShow || map.getZoom() < 12) return;
+  const b = map.getBounds().pad(.3); let n = 0;
+  const z = map.getZoom();
+  for (const c of CAMS){
+    if (!b.contains([c.lat, c.lng])) continue;
+    L.circleMarker([c.lat, c.lng], {radius:z >= 16 ? 9 : z >= 14 ? 7 : 5, color:'#fff', weight:2, fillColor:c.custom ? '#f59e0b' : '#ef4444', fillOpacity:1})
+      .bindPopup(() => camPopup(c)).addTo(camLayer);
+    if (++n > 900) break;
   }
 }
-
-function checkSafePlaces(name, lat, lng) {
-  SAFE_PLACES.forEach(p => {
-    const d = calcDist(lat, lng, p.lat, p.lng);
-    const inside = d <= p.radius;
-    const key = `${name}_${p.name}`;
-    if (zoneState[key] === undefined) {
-      zoneState[key] = inside;
-      return;
-    }
-    if (inside && !zoneState[key]) {
-      zoneState[key] = true;
-      showAlert(`📍 ${name} 已抵達「${p.name}」`);
-    } else if (!inside && zoneState[key]) {
-      zoneState[key] = false;
-      showAlert(`🚶 ${name} 已離開「${p.name}」`);
-    }
+function updateNear(){
+  const box = $('camNear'); if (!box) return;
+  if (!CAMS.length){ box.innerHTML = '<div class="empty">尚未載入測速點資料</div>'; return; }
+  if (!me){ box.innerHTML = '<div class="empty">開始定位後，這裡會列出離你最近的測速點</div>'; return; }
+  const arr = [];
+  for (const c of CAMS){
+    if (Math.abs(c.lat - me.lat) > .5 || Math.abs(c.lng - me.lng) > .6) continue;
+    arr.push({c, d:dist(me.lat, me.lng, c.lat, c.lng)});
+  }
+  arr.sort((a, b) => a.d - b.d);
+  const top = arr.slice(0, 6);
+  if (!top.length){ box.innerHTML = '<div class="empty">附近 50 公里內沒有測速點資料</div>'; return; }
+  box.innerHTML = top.map((x, i) => `<div class="near-item" data-i="${i}" style="margin-bottom:6px"><div class="lim ${x.c.limit ? '' : 'none'}">${x.c.limit || '?'}</div><div class="t">${esc(x.c.addr || '測速照相')}<small>${esc(x.c.dirTxt || '方向未標示')}${x.c.custom ? '・自訂' : ''}</small></div><div class="d">${fmtDist(x.d)}</div></div>`).join('');
+  box.querySelectorAll('.near-item').forEach(el => el.onclick = () => {
+    const c = top[+el.dataset.i].c; setFollow(false);
+    if (map) map.setView([c.lat, c.lng], 17);
   });
 }
 
-async function onPos(pos) {
-  const c = pos.coords;
-  const lat = c.latitude, lng = c.longitude;
-  const timeStr = new Date().toLocaleTimeString('zh-TW', {hour12: false});
-  const devName = $('name').value.trim();
-  const room = getRoomCode();
-
-  if (lastPos) {
-    const d = calcDist(lastPos.lat, lastPos.lng, lat, lng);
-    if (d >= 3 && c.accuracy < 120) totalMeters += d;
+/* ================= 測速提醒引擎 ================= */
+function lookAhead(v){ return S.camDist === 'auto' ? Math.min(1200, Math.max(300, v * 22)) : Number(S.camDist); }
+function evalCameras(){
+  if (!S.camOn || !CAMS.length || !me){ setActive(null); return; }
+  const v = gps.speed || 0, hd = gps.heading;
+  if (v < 2.5 || hd == null){ setActive(null); return; }
+  const look = lookAhead(v), zone = new Set();
+  let best = null, bd = 1e9;
+  for (const c of CAMS){
+    if (Math.abs(c.lat - me.lat) > .03 || Math.abs(c.lng - me.lng) > .035) continue;
+    const d = dist(me.lat, me.lng, c.lat, c.lng);
+    if (d <= look * 1.4) zone.add(c.id);
+    if (d > look || d >= bd) continue;
+    const b = bearing(me.lat, me.lng, c.lat, c.lng);
+    const cone = d < 80 ? 100 : d < 250 ? 60 : 45;
+    if (angDiff(b, hd) > cone) continue;
+    if (S.camDirFilter && c.dirDeg != null && angDiff(c.dirDeg, hd) > 100) continue;
+    best = c; bd = d;
   }
-  lastPos = {lat, lng};
-  if (map) map.setView([lat, lng], map.getZoom() || 16);
-  updateMyMapMarker(lat, lng, timeStr);
-  checkSafePlaces(devName, lat, lng);
+  for (const id in camState.warned) if (!zone.has(id)){ delete camState.warned[id]; delete camState.near[id]; }
+  setActive(best, bd, look);
+}
+function setActive(c, d, look){
+  if (!c){
+    if (camState.active){ camState.active = null; $('camAlert').hidden = true; if (alertRing){ map.removeLayer(alertRing); alertRing = null; } updateSpeedo(); }
+    return;
+  }
+  const now = Date.now(), kmh = (gps.speed || 0) * 3.6, lim = c.limit;
+  const over = !!(lim && kmh > lim + S.camTol);
+  camState.active = {c, d, look, over};
+  if (!camState.warned[c.id]){
+    camState.warned[c.id] = now;
+    camState.lastOver = now;   // 預告已含超速提示，避免立刻被下一句語音打斷
+    speak(`前方${voiceDist(d)}，有測速照相${lim ? '，限速' + lim : ''}${over ? '，您已超速' : ''}`); vibrate([200, 100, 200]); beep(988, .16);
+  }
+  if (d <= 180 && !camState.near[c.id]){
+    camState.near[c.id] = now; speak('即將經過測速照相' + (over ? '，您已超速' : '')); vibrate([400]);
+  } else if (over && now - camState.lastOver > 15000){
+    camState.lastOver = now; speak(`您已超速，限速${lim}`); vibrate([300, 100, 300, 100, 300]);
+  }
+  showAlert(c, d, look, over, kmh);
+}
+function showAlert(c, d, look, over, kmh){
+  const el = $('camAlert'); el.hidden = false;
+  el.classList.toggle('danger', d <= 200 || over); el.classList.toggle('over', over);
+  const near = d >= 1000;
+  $('alD').textContent = near ? (d / 1000).toFixed(1) : (d >= 100 ? Math.round(d / 10) * 10 : Math.round(d / 5) * 5);
+  $('alU').textContent = near ? 'km' : 'm';
+  $('alT').textContent = over ? `已超速 +${Math.round(kmh - c.limit)} km/h・${c.addr || '測速照相'}` : (c.addr ? `前方測速・${c.addr}` : '前方測速照相');
+  $('alBar').style.width = Math.max(4, 100 - Math.min(100, d / look * 100)) + '%';
+  const l = $('alLimit'); l.textContent = c.limit || '?'; l.classList.toggle('none', !c.limit);
+  if (map){
+    if (!alertRing) alertRing = L.circle([c.lat, c.lng], {radius:45, color:'#ef4444', weight:3, fillColor:'#ef4444', fillOpacity:.2, interactive:false}).addTo(map);
+    else alertRing.setLatLng([c.lat, c.lng]);
+  }
+  updateSpeedo();
+}
+setInterval(() => {   // 嗶聲：越近越急促
+  const a = camState.active; if (!a || !S.camBeep || !S.camOn) return;
+  const ratio = Math.max(0, Math.min(1, a.d / a.look)), gap = 350 + ratio * 2300, now = performance.now();
+  if (now - camState.lastBeep > gap){ camState.lastBeep = now; beep(a.over ? 1175 : 880, a.d < 180 ? .17 : .1); }
+}, 120);
+function testAlert(){
+  unlockAudio(); beep(988, .16); setTimeout(() => beep(880, .12), 250);
+  const was = S.mute; speak('測速提醒測試，前方三百公尺有測速照相，限速六十'); vibrate([200, 100, 200]);
+  toast(was ? '目前是靜音狀態，請按右上角喇叭取消靜音' : '已播放測試提醒');
+}
 
-  $('mSpeed').textContent = c.speed != null ? (c.speed * 3.6).toFixed(1) : '0.0';
-  $('mDist').textContent = (totalMeters / 1000).toFixed(2);
-  $('mAcc').textContent = `±${Math.round(c.accuracy)}`;
+/* ================= 安全地點 ================= */
+function showAlertMsg(msg){ toast(msg, 5000); }
+function checkSafePlaces(name, lat, lng){
+  SAFE_PLACES.forEach(p => {
+    const inside = dist(lat, lng, p.lat, p.lng) <= p.radius, key = `${name}_${p.name}`;
+    if (zoneState[key] === undefined){ zoneState[key] = inside; return; }
+    if (inside && !zoneState[key]){ zoneState[key] = true; showAlertMsg(`📍 ${name} 已抵達「${p.name}」`); }
+    else if (!inside && zoneState[key]){ zoneState[key] = false; showAlertMsg(`🚶 ${name} 已離開「${p.name}」`); }
+  });
+}
 
+/* ================= 家人同步（Firebase） ================= */
+function cleanName(s){ return String(s || '').trim().replace(/[.$#\[\]\/]/g, '_'); }
+function getRoom(){ return ($('room').value.trim() || DEFAULT_ROOM_CODE); }
+const roomPath = () => encodeURIComponent(getRoom());
+
+async function upload(lat, lng, c, ts){
   const now = Date.now();
   if (now - lastSent < Number($('interval').value) * 1000) return;
   lastSent = now;
-
-  const payload = {
-    lat, lng,
-    accuracy: Math.round(c.accuracy),
-    speed: c.speed,
-    ts: now,
-    time: timeStr
-  };
-  myRecords.push({device: devName, ...payload});
-
-  if (isGhost) {
-    $('status').textContent = `👻 隱身中 (${payload.time}) — 未上傳雲端`;
-    return;
-  }
-
-  if (FIREBASE_URL.includes("你的專案名稱")) {
-    $('status').textContent = `✔ 已取得座標 (${payload.time})（尚未設定 Firebase 雲端網址）`;
-    return;
-  }
-
-  const dev = encodeURIComponent(devName);
-  try {
-    await fetch(`${FIREBASE_URL}/${room}/latest/${dev}.json`, {
-      method: 'PUT', body: JSON.stringify(payload)
-    });
-    await fetch(`${FIREBASE_URL}/${room}/trails/${dev}.json`, {
-      method: 'POST', body: JSON.stringify([lat, lng])
-    });
-    $('status').textContent = `✔ 已同步至房間「${room}」(${payload.time})`;
+  const dev = cleanName($('name').value) || '我', room = getRoom();
+  const payload = {lat, lng, accuracy:Math.round(c.accuracy), speed:gps.speed, heading:gps.heading, ts:now, time:new Date().toLocaleTimeString('zh-TW', {hour12:false})};
+  if (myRecords.length < 20000) myRecords.push({device:dev, ...payload});
+  if (isGhost){ $('status').textContent = `👻 隱身中 (${payload.time}) — 未上傳雲端`; lastSentStatusLocked = true; return; }
+  if (!fbOK()){ lastSentStatusLocked = false; return; }
+  try{
+    const e = encodeURIComponent(dev);
+    await fetch(`${FIREBASE_URL}/${roomPath()}/latest/${e}.json`, {method:'PUT', body:JSON.stringify(payload)});
+    await fetch(`${FIREBASE_URL}/${roomPath()}/trails/${e}.json`, {method:'POST', body:JSON.stringify([lat, lng])});
+    $('status').textContent = `✔ 已同步至房間「${room}」(${payload.time})`; lastSentStatusLocked = true;
+    setTimeout(() => lastSentStatusLocked = false, 4000);
     syncFamily();
-  } catch (e) {
-    $('status').textContent = '⚠ 網路連線不穩，重試中…';
+  }catch(e){ $('status').textContent = '⚠ 網路連線不穩，重試中…'; lastSentStatusLocked = true; }
+}
+
+function famIcon(name, col, online){
+  return L.divIcon({className:'fam-icon', iconSize:[36, 36], iconAnchor:[18, 18],
+    html:`<div class="av ${online ? '' : 'off'}" style="--c:${col}">${esc([...name][0] || '?')}</div><div class="lbl">${esc(name)}</div>`});
+}
+async function syncFamily(){
+  if (!fbOK()) { renderFamily(); return; }
+  const mine = cleanName($('name').value);
+  try{
+    const res = await fetch(`${FIREBASE_URL}/${roomPath()}/latest.json`);
+    const latest = (await res.json()) || {};
+    const names = Object.keys(latest).filter(n => n !== mine);
+    const needTrails = Date.now() - lastTrailFetch > 20000;
+    if (needTrails) lastTrailFetch = Date.now();
+    const q = encodeURIComponent('"$key"');
+    await Promise.all(names.map(async (n, idx) => {
+      const info = latest[n]; if (!info || info.lat == null) return;
+      let f = fam[n];
+      if (!f) f = fam[n] = {name:n, pts:[], col:colors[idx % colors.length]};
+      f.info = info;
+      if (needTrails || !f.pts.length){
+        try{
+          const r = await fetch(`${FIREBASE_URL}/${roomPath()}/trails/${encodeURIComponent(n)}.json?orderBy=${q}&limitToLast=300`);
+          const t = await r.json();
+          f.pts = t ? Object.values(t).filter(Array.isArray) : [[info.lat, info.lng]];
+        }catch(e){}
+      }
+    }));
+    Object.keys(fam).forEach(n => { if (!names.includes(n)){ removeFam(n); } });
+    famData = names.filter(n => fam[n] && fam[n].info).map(n => fam[n]);
+    famData.forEach(f => paintFam(f));
+    renderFamily();
+  }catch(e){}
+}
+function removeFam(n){
+  const f = fam[n]; if (f){ if (map){ if (f.marker) famLayer.removeLayer(f.marker); if (f.line) famLayer.removeLayer(f.line); } delete fam[n]; }
+}
+function paintFam(f){
+  const info = f.info, pos = [info.lat, info.lng], name = f.name;
+  f.online = (Date.now() - info.ts) < 90000;
+  const hidden = !!hiddenFriends[name];
+  if (!stayTracker[name] || dist(stayTracker[name].lat, stayTracker[name].lng, info.lat, info.lng) > 25)
+    stayTracker[name] = {lat:info.lat, lng:info.lng, sinceTs:info.ts || Date.now()};
+  f.stay = fmtStay(Date.now() - stayTracker[name].sinceTs);
+  checkSafePlaces(name, info.lat, info.lng);
+  if (!map) return;
+  if (!f.marker){
+    f.line = L.polyline([], {color:f.col, weight:4, opacity:.8, interactive:false});
+    f.marker = L.marker(pos, {icon:famIcon(name, f.col, f.online), zIndexOffset:500});
   }
+  f.line.setLatLngs(f.pts.length ? f.pts : [pos]);
+  f.marker.setLatLng(pos).setIcon(famIcon(name, f.col, f.online));
+  [f.line, f.marker].forEach(l => { const has = famLayer.hasLayer(l); if (hidden && has) famLayer.removeLayer(l); else if (!hidden && !has) famLayer.addLayer(l); });
+}
+function fmtStay(ms){
+  const m = Math.floor(ms / 60000); if (m < 1) return '剛抵達'; if (m < 60) return `停留 ${m} 分`;
+  return `停留 ${Math.floor(m / 60)} 時 ${m % 60} 分`;
+}
+function renderFamily(){
+  const on = famData.filter(f => f.online).length;
+  const badge = $('famBadge'); badge.hidden = !famData.length; badge.textContent = on;
+  $('chips').innerHTML = famData.map(f => `<div class="chip glass ${hiddenFriends[f.name] ? 'muted' : ''}" data-n="${esc(f.name)}"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div>${esc(f.name)} <small>${f.online ? '在線' : '離線'}</small></div>`).join('');
+  $('chips').querySelectorAll('.chip').forEach(el => el.onclick = () => focusFam(el.dataset.n));
+  const box = $('famList');
+  if (!fbOK()){ box.innerHTML = '<div class="empty">尚未設定 Firebase 網址，目前只有自己的定位與測速功能。<br>在檔案開頭填入 FIREBASE_URL 就能和家人共享位置。</div>'; return; }
+  if (!famData.length){ box.innerHTML = '<div class="empty">房間裡還沒有其他人<br>請家人輸入相同的房間代碼並開始定位</div>'; return; }
+  box.innerHTML = famData.map(f => {
+    const d = me ? fmtDist(dist(me.lat, me.lng, f.info.lat, f.info.lng)) : '';
+    const sp = f.info.speed != null ? Math.round(f.info.speed * 3.6) + ' km/h' : '';
+    return `<div class="fcard ${hiddenFriends[f.name] ? 'muted' : ''}" data-n="${esc(f.name)}" style="margin-bottom:8px"><div class="av ${f.online ? '' : 'off'}" style="--c:${f.col}">${esc([...f.name][0] || '?')}</div><div class="t">${esc(f.name)}<small>${f.online ? '在線' : '離線'}・${f.stay}・${esc(f.info.time || '')}${sp ? '・' + sp : ''}</small></div><div class="d" style="font-weight:700;color:var(--accent);font-size:13px">${d}</div><button class="eye" data-eye="${esc(f.name)}" title="顯示/隱藏"><svg class="i" viewBox="0 0 24 24"><path d="M2.5 12C3.5 10 7 6 12 6s8.5 4 9.5 6c-1 2-4.5 6-9.5 6s-8.5-4-9.5-6Z"/><circle cx="12" cy="12" r="3"/></svg></button></div>`;
+  }).join('');
+  box.querySelectorAll('.fcard').forEach(el => el.onclick = ev => { if (ev.target.closest('.eye')) return; focusFam(el.dataset.n); });
+  box.querySelectorAll('.eye').forEach(el => el.onclick = () => { const n = el.dataset.eye; hiddenFriends[n] = !hiddenFriends[n]; store.set('gps_hidden_friends', hiddenFriends); famData.forEach(paintFam); renderFamily(); });
+}
+function focusFam(n){
+  const f = fam[n]; if (!f || !map) return;
+  hiddenFriends[n] = false; store.set('gps_hidden_friends', hiddenFriends); paintFam(f);
+  setFollow(false); map.setView([f.info.lat, f.info.lng], 17);
+}
+function fitAll(){
+  if (!map) return;
+  const pts = famData.filter(f => !hiddenFriends[f.name]).map(f => [f.info.lat, f.info.lng]);
+  if (me) pts.push([me.lat, me.lng]);
+  if (!pts.length){ toast('目前沒有可顯示的位置'); return; }
+  setFollow(false); map.fitBounds(pts, {padding:[60, 60], maxZoom:17});
 }
 
-async function syncFamily() {
-  if (!map || FIREBASE_URL.includes("你的專案名稱")) return;
-  const room = getRoomCode();
-  try {
-    const [latestRes, trailsRes] = await Promise.all([
-      fetch(`${FIREBASE_URL}/${room}/latest.json`),
-      fetch(`${FIREBASE_URL}/${room}/trails.json`)
-    ]);
-    const latest = await latestRes.json() || {};
-    const trails = await trailsRes.json() || {};
-    const bar = $('familyBar');
-    bar.innerHTML = '';
-
-    Object.keys(latest).forEach((rawName, idx) => {
-      const name = decodeURIComponent(rawName);
-      const info = latest[rawName];
-      const col = colors[idx % colors.length];
-      const pos = [info.lat, info.lng];
-      const isOnline = (Date.now() - info.ts) < 90000;
-      const isHidden = !!hiddenFriends[name];
-      const pts = trails[rawName] ? Object.values(trails[rawName]) : [pos];
-
-      if (!stayTracker[name]) {
-        stayTracker[name] = {lat: info.lat, lng: info.lng, sinceTs: info.ts || Date.now()};
-      } else if (calcDist(stayTracker[name].lat, stayTracker[name].lng, info.lat, info.lng) > 25) {
-        stayTracker[name] = {lat: info.lat, lng: info.lng, sinceTs: info.ts || Date.now()};
-      }
-      const stayText = formatStay(Date.now() - stayTracker[name].sinceTs);
-      checkSafePlaces(name, info.lat, info.lng);
-
-      if (!layers[name]) {
-        layers[name] = {
-          line: L.polyline([], {color: col, weight: 4, opacity: 0.8}),
-          dot: L.circleMarker(pos, {radius: 9, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1})
-        };
-      }
-      layers[name].line.setLatLngs(pts);
-      layers[name].dot.setLatLng(pos).bindTooltip(`${name} · ${stayText} (${info.time})`, {
-        permanent: true, direction: 'top', offset: [0, -8]
-      });
-
-      if (!isHidden) {
-        if (!map.hasLayer(layers[name].line)) layers[name].line.addTo(map);
-        if (!map.hasLayer(layers[name].dot)) layers[name].dot.addTo(map);
-      } else {
-        if (map.hasLayer(layers[name].line)) map.removeLayer(layers[name].line);
-        if (map.hasLayer(layers[name].dot)) map.removeLayer(layers[name].dot);
-      }
-
-      const chip = document.createElement('div');
-      chip.className = `chip ${isHidden ? 'muted' : ''}`;
-      chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isHidden ? '(已隱藏)' : (isOnline ? '在線' : '離線')} · ${stayText}`;
-      chip.onclick = () => toggleFriendVisibility(name, pos);
-      bar.appendChild(chip);
-    });
-  } catch (e) {}
+/* ================= 其他功能 ================= */
+function toggleGhost(){
+  isGhost = !isGhost;
+  $('ghostBtn').classList.toggle('active', isGhost);
+  $('ghostBtn').querySelector('.g-off').toggleAttribute('hidden', isGhost); $('ghostBtn').querySelector('.g-on').toggleAttribute('hidden', !isGhost);
+  toast(isGhost ? '隱身模式開啟：不再上傳位置到雲端' : '已恢復上傳位置');
 }
-
-async function clearCloud() {
-  const room = getRoomCode();
+function exportCSV(){
+  if (!myRecords.length){ toast('本次尚未記錄到座標'); return; }
+  const rows = [['time', 'device', 'lat', 'lng', 'accuracy_m', 'speed_kmh', 'heading']]
+    .concat(myRecords.map(r => [r.time, r.device, r.lat, r.lng, r.accuracy, r.speed != null ? (r.speed * 3.6).toFixed(1) : '', r.heading != null ? Math.round(r.heading) : '']));
+  download(`gps_${new Date().toISOString().slice(0, 10)}.csv`, rows.map(r => r.map(csvCell).join(',')).join('\n'));
+}
+async function clearCloud(){
+  const room = getRoom();
   if (!confirm(`確定清除房間「${room}」的所有軌跡紀錄？`)) return;
-  if (!FIREBASE_URL.includes("你的專案名稱")) {
-    await fetch(`${FIREBASE_URL}/${room}.json`, {method: 'DELETE'});
-  }
+  if (fbOK()){ try{ await fetch(`${FIREBASE_URL}/${roomPath()}.json`, {method:'DELETE'}); }catch(e){} }
   myPath = [];
-  if (map) {
-    if (myLine) myLine.setLatLngs([]);
-    if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
+  if (map){
+    if (trailLine){ trailLine.setLatLngs([]); trailGlow.setLatLngs([]); }
+    Object.keys(fam).forEach(removeFam);
   }
-  clearLocalFriendLayers();
+  famData = []; renderFamily(); toast('已清除');
 }
 
-function exportCSV() {
-  if (!myRecords.length) { alert('本次尚未記錄到座標'); return; }
-  const rows = [['time','device','lat','lng','accuracy','speed'],
-    ...myRecords.map(r => [r.time, r.device, r.lat, r.lng, r.accuracy, r.speed ?? ''])];
-  const blob = new Blob(["\uFEFF" + rows.map(r => r.join(',')).join('\n')], {type: 'text/csv'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = `gps_${new Date().toISOString().slice(0,10)}.csv`;
-  a.click();
+/* ================= 面板 / 事件 ================= */
+let curTab = 'track', sheetOpen = false;
+function expand(tab){ curTab = tab; sheetOpen = true; paintSheet(); }
+function paintSheet(){
+  $('sheet').classList.toggle('collapsed', !sheetOpen);
+  document.querySelector('.app').classList.toggle('sheet-open', sheetOpen);
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.tab === curTab));
+  ['track', 'family', 'cam', 'set'].forEach(k => $('pane-' + k).hidden = (k !== curTab));
+  if (sheetOpen && curTab === 'cam') updateNear();
 }
+document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+  if (sheetOpen && curTab === t.dataset.tab) sheetOpen = false; else { curTab = t.dataset.tab; sheetOpen = true; }
+  paintSheet();
+});
+$('grab').onclick = () => { sheetOpen = !sheetOpen; paintSheet(); };
+$('btn').onclick = () => { unlockAudio(); watchId === null ? startTrack() : stopTrack(); };
+$('ghostBtn').onclick = toggleGhost;
+$('fabFollow').onclick = recenter;
+$('fabLayer').onclick = () => $('layerPop').hidden = !$('layerPop').hidden;
+document.querySelectorAll('#layerPop button').forEach(b => b.onclick = () => { S.mapStyle = b.dataset.v; saveS(); applyMapStyle(); $('layerPop').hidden = true; });
+$('fabSound').onclick = () => { unlockAudio(); S.mute = !S.mute; saveS(); updateSoundFab(); if (S.mute && 'speechSynthesis' in window) speechSynthesis.cancel(); toast(S.mute ? '已靜音（不播放語音/嗶聲）' : '已開啟提醒聲音'); };
+$('btnFitAll').onclick = fitAll;
+$('btnImport').onclick = () => $('fileCam').click();
+$('fileCam').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => importText(String(r.result), f.name); r.readAsText(f, 'utf-8'); e.target.value = ''; };
+$('btnUrl').onclick = () => { $('urlRow').hidden = !$('urlRow').hidden; };
+$('btnUrlGo').onclick = loadFromUrl;
+$('btnMark').onclick = () => {
+  if (!me){ toast('請先開始定位，再標記目前位置'); return; }
+  openCamModal(me.lat, me.lng, gps.speed > 2.5 ? gps.heading : null);
+};
+$('btnPick').onclick = () => { if (!map){ toast('地圖尚未載入'); return; } addMode = true; sheetOpen = false; paintSheet(); toast('請在地圖上點選測速點位置', 4000); };
+$('btnExport').onclick = exportCams;
+$('btnClearCam').onclick = () => {
+  if (!CAMS.length) return;
+  if (!confirm('確定清除手機上所有測速點資料（含自訂）？')) return;
+  OFFICIAL = []; CUSTOM = []; saveCams(); rebuildCams(); toast('已清除');
+};
+$('btnTest').onclick = testAlert;
+$('mcCancel').onclick = () => { pendingCam = null; $('camModal').hidden = true; };
+$('mcSave').onclick = saveCustomCam;
+$('btnCSV').onclick = exportCSV;
+$('btnClearCloud').onclick = clearCloud;
+$('room').addEventListener('change', () => {
+  store.setRaw('gps_room', getRoom());
+  Object.keys(fam).forEach(removeFam); famData = []; lastTrailFetch = 0; syncFamily();
+});
+document.addEventListener('click', e => { if (!e.target.closest('.fabwrap')) $('layerPop').hidden = true; });
 
-syncFamily();
-setInterval(syncFamily, 5000);
+/* ================= 啟動 ================= */
+$('name').value = store.raw('gps_name') || '';
+$('room').value = store.raw('gps_room') || DEFAULT_ROOM_CODE;
+bindSettings(); initMap(); applyTheme(); updateSoundFab();
+loadCams(); paintSheet(); updateSignal(null); updateSpeedo(); renderFamily();
+syncFamily(); setInterval(syncFamily, 5000);
+setInterval(() => { if (sheetOpen && curTab === 'cam') updateNear(); if (famData.length && sheetOpen && curTab === 'family') renderFamily(); }, 3000);
 </script>
 </body>
 </html>
