@@ -24,10 +24,11 @@
  .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
  .btn-sm.active{border-color:#f59e0b;color:#fbbf24}
 
- .map-wrap{position:relative;flex:1 1 auto;min-height:300px;height:58vh}
+ .map-wrap{position:relative;flex:1 1 auto;min-height:300px;height:56vh}
  #map{position:absolute;inset:0;width:100%;height:100%;background:#1e293b;z-index:1}
  .family-bar{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
- .chip{background:rgba(15,23,42,.9);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:#e2e8f0;cursor:pointer}
+ .chip{background:rgba(15,23,42,.92);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:6px;color:#e2e8f0;cursor:pointer}
+ .chip.muted{opacity:.45;border-style:dashed}
  .alert-banner{position:absolute;left:10px;right:10px;bottom:14px;z-index:500;background:rgba(30,41,59,.95);border:1px solid #38bdf8;color:#f8fafc;padding:8px 12px;border-radius:12px;font-size:12px;display:none}
  .center-btn{position:absolute;right:14px;bottom:62px;z-index:500;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer}
 
@@ -69,8 +70,9 @@
       <div class="m-box"><div class="m-val" id="mAcc">--</div><div class="m-lbl">精度 m</div></div>
     </div>
     <div class="row">
-      <input id="name" placeholder="輸入你的名字（如：M）" maxlength="15" style="flex:1.5">
-      <select id="interval" style="flex:1">
+      <input id="name" placeholder="你的名字（如：M）" maxlength="15" style="flex:1.2">
+      <input id="room" placeholder="房間代碼" maxlength="20" style="flex:1">
+      <select id="interval" style="flex:0.9">
         <option value="5" selected>每 5 秒</option>
         <option value="15">每 15 秒</option>
         <option value="30">每 30 秒</option>
@@ -78,7 +80,7 @@
       </select>
     </div>
     <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
-    <div class="status" id="status">準備就緒（免開電腦，雲端即時同步）</div>
+    <div class="status" id="status">準備就緒（相同房間代碼才能互相看位置）</div>
   </div>
 </div>
 
@@ -86,12 +88,10 @@
 <script>
 // ★ 填入你的 Firebase Realtime Database 網址（結尾不要加斜線）
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
-// ★ 全家人填同一組房間代碼
-const ROOM_CODE = "family888";
+// ★ 預設房間代碼（也可直接在畫面上修改並儲存）
+const DEFAULT_ROOM_CODE = "family888";
 // ★ 可選：設定安全地點（到/離提醒），radius 為公尺
-const SAFE_PLACES = [
-  // { name: "家", lat: 24.957, lng: 121.225, radius: 120 }
-];
+const SAFE_PLACES = [];
 
 const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
@@ -99,11 +99,24 @@ let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, totalMeters =
 let isGhost = false, myRecords = [];
 let myMarker = null, myLine = null, myPath = [];
 const layers = {};
-const stayTracker = {}; // { name: { lat, lng, sinceTs } }
-const zoneState = {};   // { `${name}_${placeName}`: boolean }
+const stayTracker = {};
+const zoneState = {};
+const hiddenFriends = JSON.parse(localStorage.getItem('gps_hidden_friends') || '{}');
 let map = null;
 
 $('name').value = localStorage.getItem('gps_name') || '';
+$('room').value = localStorage.getItem('gps_room') || DEFAULT_ROOM_CODE;
+
+$('room').addEventListener('change', () => {
+  const r = getRoomCode();
+  localStorage.setItem('gps_room', r);
+  clearLocalFriendLayers();
+  syncFamily();
+});
+
+function getRoomCode() {
+  return ($('room').value.trim() || DEFAULT_ROOM_CODE);
+}
 
 if (typeof window.L !== 'undefined' && $('map')) {
   map = L.map('map', {zoomControl: false}).setView([25.033, 121.565], 13);
@@ -118,6 +131,34 @@ if (typeof window.L !== 'undefined' && $('map')) {
   setTimeout(() => map.invalidateSize(), 300);
 } else {
   $('status').textContent = '地圖元件載入失敗，請檢查網路或瀏覽器外掛';
+}
+
+function clearLocalFriendLayers() {
+  if (map) {
+    Object.values(layers).forEach(l => {
+      map.removeLayer(l.line);
+      map.removeLayer(l.dot);
+    });
+  }
+  for (const k in layers) delete layers[k];
+  $('familyBar').innerHTML = '';
+}
+
+function toggleFriendVisibility(name, pos) {
+  hiddenFriends[name] = !hiddenFriends[name];
+  localStorage.setItem('gps_hidden_friends', JSON.stringify(hiddenFriends));
+  const isHidden = !!hiddenFriends[name];
+  if (layers[name] && map) {
+    if (isHidden) {
+      map.removeLayer(layers[name].line);
+      map.removeLayer(layers[name].dot);
+    } else {
+      layers[name].line.addTo(map);
+      layers[name].dot.addTo(map);
+      if (pos) map.setView(pos, 17);
+    }
+  }
+  syncFamily();
 }
 
 function showAlert(msg) {
@@ -170,11 +211,14 @@ function toggle() { watchId === null ? start() : stop(); }
 
 function start() {
   const dev = $('name').value.trim();
+  const room = getRoomCode();
   if (!dev) { alert('請先輸入你的名字（例如：M）'); return; }
   if (!navigator.geolocation) { $('status').textContent = '瀏覽器不支援 GPS'; return; }
 
   localStorage.setItem('gps_name', dev);
+  localStorage.setItem('gps_room', room);
   $('name').disabled = true;
+  $('room').disabled = true;
   $('interval').disabled = true;
   totalMeters = 0; lastPos = null; myPath = [];
   if (map && myLine) myLine.setLatLngs([]);
@@ -187,7 +231,7 @@ function start() {
 
   $('btn').textContent = '⏹ 停止分享位置';
   $('btn').className = 'btn-main stop';
-  $('status').textContent = '正在取得衛星座標…';
+  $('status').textContent = `正在取得衛星座標（房間：${room}）…`;
 }
 
 function stop() {
@@ -195,6 +239,7 @@ function stop() {
   watchId = null;
   if (wakeLock) { wakeLock.release(); wakeLock = null; }
   $('name').disabled = false;
+  $('room').disabled = false;
   $('interval').disabled = false;
   updateDot();
   $('btn').textContent = '▶ 開始分享我的位置';
@@ -244,6 +289,7 @@ async function onPos(pos) {
   const lat = c.latitude, lng = c.longitude;
   const timeStr = new Date().toLocaleTimeString('zh-TW', {hour12: false});
   const devName = $('name').value.trim();
+  const room = getRoomCode();
 
   if (lastPos) {
     const d = calcDist(lastPos.lat, lastPos.lng, lat, lng);
@@ -283,13 +329,13 @@ async function onPos(pos) {
 
   const dev = encodeURIComponent(devName);
   try {
-    await fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest/${dev}.json`, {
+    await fetch(`${FIREBASE_URL}/${room}/latest/${dev}.json`, {
       method: 'PUT', body: JSON.stringify(payload)
     });
-    await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${dev}.json`, {
+    await fetch(`${FIREBASE_URL}/${room}/trails/${dev}.json`, {
       method: 'POST', body: JSON.stringify([lat, lng])
     });
-    $('status').textContent = `✔ 已同步至雲端 (${payload.time})`;
+    $('status').textContent = `✔ 已同步至房間「${room}」(${payload.time})`;
     syncFamily();
   } catch (e) {
     $('status').textContent = '⚠ 網路連線不穩，重試中…';
@@ -298,10 +344,11 @@ async function onPos(pos) {
 
 async function syncFamily() {
   if (!map || FIREBASE_URL.includes("你的專案名稱")) return;
+  const room = getRoomCode();
   try {
     const [latestRes, trailsRes] = await Promise.all([
-      fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest.json`),
-      fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails.json`)
+      fetch(`${FIREBASE_URL}/${room}/latest.json`),
+      fetch(`${FIREBASE_URL}/${room}/trails.json`)
     ]);
     const latest = await latestRes.json() || {};
     const trails = await trailsRes.json() || {};
@@ -314,6 +361,7 @@ async function syncFamily() {
       const col = colors[idx % colors.length];
       const pos = [info.lat, info.lng];
       const isOnline = (Date.now() - info.ts) < 90000;
+      const isHidden = !!hiddenFriends[name];
       const pts = trails[rawName] ? Object.values(trails[rawName]) : [pos];
 
       if (!stayTracker[name]) {
@@ -326,8 +374,8 @@ async function syncFamily() {
 
       if (!layers[name]) {
         layers[name] = {
-          line: L.polyline([], {color: col, weight: 4, opacity: 0.8}).addTo(map),
-          dot: L.circleMarker(pos, {radius: 9, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1}).addTo(map)
+          line: L.polyline([], {color: col, weight: 4, opacity: 0.8}),
+          dot: L.circleMarker(pos, {radius: 9, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1})
         };
       }
       layers[name].line.setLatLngs(pts);
@@ -335,29 +383,35 @@ async function syncFamily() {
         permanent: true, direction: 'top', offset: [0, -8]
       });
 
+      if (!isHidden) {
+        if (!map.hasLayer(layers[name].line)) layers[name].line.addTo(map);
+        if (!map.hasLayer(layers[name].dot)) layers[name].dot.addTo(map);
+      } else {
+        if (map.hasLayer(layers[name].line)) map.removeLayer(layers[name].line);
+        if (map.hasLayer(layers[name].dot)) map.removeLayer(layers[name].dot);
+      }
+
       const chip = document.createElement('div');
-      chip.className = 'chip';
-      chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isOnline ? '在線' : '離線'} · ${stayText}`;
-      chip.onclick = () => map.setView(pos, 17);
+      chip.className = `chip ${isHidden ? 'muted' : ''}`;
+      chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isHidden ? '(已隱藏)' : (isOnline ? '在線' : '離線')} · ${stayText}`;
+      chip.onclick = () => toggleFriendVisibility(name, pos);
       bar.appendChild(chip);
     });
   } catch (e) {}
 }
 
 async function clearCloud() {
-  if (!confirm('確定清除所有家人的軌跡紀錄？')) return;
+  const room = getRoomCode();
+  if (!confirm(`確定清除房間「${room}」的所有軌跡紀錄？`)) return;
   if (!FIREBASE_URL.includes("你的專案名稱")) {
-    await fetch(`${FIREBASE_URL}/${ROOM_CODE}.json`, {method: 'DELETE'});
+    await fetch(`${FIREBASE_URL}/${room}.json`, {method: 'DELETE'});
   }
   myPath = [];
   if (map) {
     if (myLine) myLine.setLatLngs([]);
     if (myMarker) { map.removeLayer(myMarker); myMarker = null; }
-    Object.values(layers).forEach(l => { map.removeLayer(l.line); map.removeLayer(l.dot); });
   }
-  for (const k in layers) delete layers[k];
-  for (const k in stayTracker) delete stayTracker[k];
-  $('familyBar').innerHTML = '';
+  clearLocalFriendLayers();
 }
 
 function exportCSV() {
