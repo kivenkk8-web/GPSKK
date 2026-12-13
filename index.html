@@ -1,9 +1,10 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b1120">
+<meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="家庭定位">
@@ -12,22 +13,22 @@
 <style>
  :root{--bg:#0b1120;--card:#151f32;--border:#26334d;--primary:#3b82f6;--text:#f8fafc;--sub:#94a3b8}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
- html,body{height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;overflow:hidden}
- .app{display:flex;flex-direction:column;height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
- .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border);z-index:10}
+ html,body{min-height:100%;height:100%;margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;overflow:hidden}
+ .app{display:flex;flex-direction:column;height:100dvh;min-height:100%;padding-top:env(safe-area-inset-top);padding-bottom:env(safe-area-inset-bottom)}
+ .topbar{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--bg);border-bottom:1px solid var(--border);z-index:10;flex-shrink:0}
  .title{font-size:17px;font-weight:700;display:flex;align-items:center;gap:8px}
  .dot{width:10px;height:10px;border-radius:50%;background:#64748b}
  .dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e;animation:pulse 1.5s infinite}
  @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
  .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 10px;border-radius:8px;font-size:12px;cursor:pointer}
 
- .map-wrap{position:relative;flex:1}
- #map{width:100%;height:100%;background:#0f172a;z-index:1}
+ .map-wrap{position:relative;flex:1;min-height:240px}
+ #map{width:100%;height:100%;min-height:240px;background:#0f172a;z-index:1}
  .family-bar{position:absolute;top:10px;left:10px;right:10px;z-index:500;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
  .chip{background:rgba(15,23,42,.88);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#e2e8f0;cursor:pointer}
  .center-btn{position:absolute;right:14px;bottom:14px;z-index:500;width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:20px;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45);cursor:pointer}
 
- .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 16px 18px;border-top:1px solid var(--border);z-index:20}
+ .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 16px 18px;border-top:1px solid var(--border);z-index:20;flex-shrink:0}
  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
  .m-box{background:var(--bg);padding:8px 4px;border-radius:10px;text-align:center;border:1px solid var(--border)}
  .m-val{font-size:18px;font-weight:800;color:#38bdf8}
@@ -53,8 +54,214 @@
   <div class="map-wrap">
     <div class="family-bar" id="familyBar"></div>
     <div id="map"></div>
-    <button class="center-btn" onclick="recenter()">🎯</button>
+    <button class="center-btn" onclick="recenter()" title="回到目前位置">🎯</button>
   </div>
 
   <div class="panel">
     <div class="metrics">
+      <div class="m-box"><div class="m-val" id="mSpeed">0.0</div><div class="m-lbl">時速 km/h</div></div>
+      <div class="m-box"><div class="m-val" id="mDist">0.00</div><div class="m-lbl">本次里程 km</div></div>
+      <div class="m-box"><div class="m-val" id="mAcc">--</div><div class="m-lbl">精度 m</div></div>
+    </div>
+    <div class="row">
+      <input id="name" placeholder="輸入你的名字（如：爸爸）" maxlength="15" style="flex:1.5">
+      <select id="interval" style="flex:1">
+        <option value="5" selected>每 5 秒</option>
+        <option value="15">每 15 秒</option>
+        <option value="30">每 30 秒</option>
+        <option value="60">每 60 秒</option>
+      </select>
+    </div>
+    <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
+    <div class="status" id="status">準備就緒（免開電腦，雲端即時同步）</div>
+  </div>
+</div>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script>
+const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
+const ROOM_CODE = "family888";
+
+const $ = id => document.getElementById(id);
+const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
+let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, totalMeters = 0;
+let myRecords = [];
+const layers = {};
+let map = null;
+
+$('name').value = localStorage.getItem('gps_name') || '';
+
+if (typeof window.L !== 'undefined') {
+  map = L.map('map', {zoomControl: false}).setView([25.033, 121.565], 12);
+  L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    maxZoom: 20,
+    attribution: '&copy; OSM &copy; CARTO'
+  }).addTo(map);
+  setTimeout(() => map.invalidateSize(), 200);
+} else {
+  $('status').textContent = '地圖元件載入失敗，請檢查網路或瀏覽器外掛';
+}
+
+function calcDist(lat1, lon1, lat2, lon2) {
+  const R = 6371000, p1 = lat1*Math.PI/180, p2 = lat2*Math.PI/180;
+  const dp = (lat2-lat1)*Math.PI/180, dl = (lon2-lon1)*Math.PI/180;
+  const a = Math.sin(dp/2)**2 + Math.cos(p1)*Math.cos(p2)*Math.sin(dl/2)**2;
+  return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+}
+
+function recenter() {
+  if (map && lastPos) map.setView([lastPos.lat, lastPos.lng], 17);
+}
+
+async function keepAwake() {
+  try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch(e) {}
+}
+
+function toggle() { watchId === null ? start() : stop(); }
+
+function start() {
+  const dev = $('name').value.trim();
+  if (!dev) { alert('請先輸入你的名字（例如：爸爸、媽媽）'); return; }
+  if (!navigator.geolocation) { $('status').textContent = '瀏覽器不支援 GPS'; return; }
+
+  localStorage.setItem('gps_name', dev);
+  $('name').disabled = true;
+  $('interval').disabled = true;
+  $('liveDot').classList.add('on');
+  totalMeters = 0; lastPos = null;
+  keepAwake();
+
+  watchId = navigator.geolocation.watchPosition(onPos, () => {
+    $('status').textContent = '定位訊號搜尋中…請確認已允許位置權限';
+  }, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+
+  $('btn').textContent = '⏹ 停止分享位置';
+  $('btn').className = 'btn-main stop';
+  $('status').textContent = '正在取得衛星座標…';
+}
+
+function stop() {
+  if (watchId !== null) navigator.geolocation.clearWatch(watchId);
+  watchId = null;
+  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  $('name').disabled = false;
+  $('interval').disabled = false;
+  $('liveDot').classList.remove('on');
+  $('btn').textContent = '▶ 開始分享我的位置';
+  $('btn').className = 'btn-main';
+  $('status').textContent = '已停止分享位置';
+}
+
+async function onPos(pos) {
+  const c = pos.coords;
+  const lat = c.latitude, lng = c.longitude;
+  if (lastPos) {
+    const d = calcDist(lastPos.lat, lastPos.lng, lat, lng);
+    if (d >= 3 && c.accuracy < 120) totalMeters += d;
+  }
+  lastPos = {lat, lng};
+  if (map) map.setView([lat, lng], map.getZoom() || 16);
+
+  $('mSpeed').textContent = c.speed != null ? (c.speed * 3.6).toFixed(1) : '0.0';
+  $('mDist').textContent = (totalMeters / 1000).toFixed(2);
+  $('mAcc').textContent = `±${Math.round(c.accuracy)}`;
+
+  const now = Date.now();
+  if (now - lastSent < Number($('interval').value) * 1000) return;
+  lastSent = now;
+
+  const dev = encodeURIComponent($('name').value.trim());
+  const payload = {
+    lat, lng,
+    accuracy: Math.round(c.accuracy),
+    speed: c.speed,
+    ts: now,
+    time: new Date().toLocaleTimeString('zh-TW', {hour12: false})
+  };
+  myRecords.push({device: $('name').value.trim(), ...payload});
+
+  if (FIREBASE_URL.includes("你的專案名稱")) {
+    $('status').textContent = `✔ 已取得座標 (${payload.time})（尚未設定 Firebase 雲端網址）`;
+    return;
+  }
+
+  try {
+    await fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest/${dev}.json`, {
+      method: 'PUT', body: JSON.stringify(payload)
+    });
+    await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${dev}.json`, {
+      method: 'POST', body: JSON.stringify([lat, lng])
+    });
+    $('status').textContent = `✔ 已同步至雲端 (${payload.time})`;
+    syncFamily();
+  } catch (e) {
+    $('status').textContent = '⚠ 網路連線不穩，重試中…';
+  }
+}
+
+async function syncFamily() {
+  if (!map || FIREBASE_URL.includes("你的專案名稱")) return;
+  try {
+    const [latestRes, trailsRes] = await Promise.all([
+      fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest.json`),
+      fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails.json`)
+    ]);
+    const latest = await latestRes.json() || {};
+    const trails = await trailsRes.json() || {};
+    const bar = $('familyBar');
+    bar.innerHTML = '';
+
+    Object.keys(latest).forEach((rawName, idx) => {
+      const name = decodeURIComponent(rawName);
+      const info = latest[rawName];
+      const col = colors[idx % colors.length];
+      const pos = [info.lat, info.lng];
+      const isOnline = (Date.now() - info.ts) < 90000;
+      const pts = trails[rawName] ? Object.values(trails[rawName]) : [pos];
+
+      if (!layers[name]) {
+        layers[name] = {
+          line: L.polyline([], {color: col, weight: 4, opacity: 0.8}).addTo(map),
+          dot: L.circleMarker(pos, {radius: 9, color: '#fff', weight: 2, fillColor: col, fillOpacity: 1}).addTo(map)
+        };
+      }
+      layers[name].line.setLatLngs(pts);
+      layers[name].dot.setLatLng(pos).bindTooltip(`${name} (${info.time})`, {permanent: true, direction: 'top', offset: [0, -8]});
+
+      const chip = document.createElement('div');
+      chip.className = 'chip';
+      chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isOnline ? '在線' : '離線'}`;
+      chip.onclick = () => map.setView(pos, 17);
+      bar.appendChild(chip);
+    });
+  } catch (e) {}
+}
+
+async function clearCloud() {
+  if (!confirm('確定清除所有家人的雲端軌跡紀錄？')) return;
+  if (!FIREBASE_URL.includes("你的專案名稱")) {
+    await fetch(`${FIREBASE_URL}/${ROOM_CODE}.json`, {method: 'DELETE'});
+  }
+  if (map) {
+    Object.values(layers).forEach(l => { map.removeLayer(l.line); map.removeLayer(l.dot); });
+  }
+  for (const k in layers) delete layers[k];
+  $('familyBar').innerHTML = '';
+}
+
+function exportCSV() {
+  if (!myRecords.length) { alert('本次尚未記錄到座標'); return; }
+  const rows = [['time','device','lat','lng','accuracy','speed'],
+    ...myRecords.map(r => [r.time, r.device, r.lat, r.lng, r.accuracy, r.speed ?? ''])];
+  const blob = new Blob(["\uFEFF" + rows.map(r => r.join(',')).join('\n')], {type: 'text/csv'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `gps_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+syncFamily();
+setInterval(syncFamily, 5000);
+</script>
+</body>
+</html>
