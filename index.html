@@ -48,6 +48,14 @@
  .pin .lbl{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;font-size:12px;padding:3px 8px;border-radius:8px;white-space:nowrap;border:1px solid var(--border)}
 
  .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 16px 18px;border-top:1px solid var(--border);z-index:20}
+ .grab{display:flex;justify-content:center;align-items:center;height:18px;margin:-8px 0 4px;color:var(--sub);font-size:14px;cursor:pointer}
+ .grab::before{content:"";width:40px;height:4px;border-radius:4px;background:var(--border)}
+ .panel.mini{padding:8px 12px calc(10px)}
+ .panel.mini .row,.panel.mini .status,.panel.mini .auto,.panel.mini .m-box:nth-child(n+2){display:none}
+ .panel.mini .metrics{grid-template-columns:90px 1fr;margin-bottom:0}
+ .panel.mini .m-box{padding:4px}
+ .panel.mini .metrics::after{content:"";display:none}
+ .panel.mini .btn-main{padding:10px;font-size:14px;margin-top:8px}
  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
  .m-box{background:var(--bg);padding:8px 4px;border-radius:10px;text-align:center;border:1px solid var(--border)}
  .m-val{font-size:18px;font-weight:800;color:#38bdf8}
@@ -112,7 +120,8 @@
     </div>
   </div>
 
-  <div class="panel">
+  <div class="panel" id="panel">
+    <div class="grab" onclick="togglePanel()" title="收合／展開"></div>
     <div class="metrics">
       <div class="m-box"><div class="m-val" id="mSpeed">0.0</div><div class="m-lbl">時速 km/h</div></div>
       <div class="m-box"><div class="m-val" id="mDist">0.00</div><div class="m-lbl">本次里程 km</div></div>
@@ -128,7 +137,7 @@
       </select>
     </div>
     <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
-    <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin-top:10px"><input type="checkbox" id="autoChk" style="width:auto"> 開啟頁面時自動分享我的位置</label>
+    <label class="auto" style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin-top:10px"><input type="checkbox" id="autoChk" style="width:auto"> 開啟頁面時自動分享我的位置</label>
     <div class="status" id="status">準備就緒（免開電腦，雲端即時同步）</div>
   </div>
 </div>
@@ -553,6 +562,14 @@ function exportCSV() {
 
 syncFamily();
 setInterval(syncFamily, 5000);
+
+/* ===== 迷你模式：面板收合，地圖放大 ===== */
+function togglePanel() {
+  const mini = $('panel').classList.toggle('mini');
+  localStorage.setItem('gps_mini', mini ? '1' : '0');
+  setTimeout(() => map.resize(), 50);
+}
+if (localStorage.getItem('gps_mini') === '1') { $('panel').classList.add('mini'); setTimeout(() => map.resize(), 100); }
 
 /* ===== 開啟頁面自動分享 ===== */
 $('autoChk').checked = localStorage.getItem('gps_auto') === '1';
