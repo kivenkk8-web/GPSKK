@@ -286,6 +286,38 @@ function stepText(s) {
   }
 }
 
+// 轉彎動作 → 對應的錄音短句
+function stepKeys(s) {
+  const m = s.maneuver, mod = m.modifier || '';
+  if (m.type === 'arrive') return ['n_arrive'];
+  if (m.type === 'roundabout' || m.type === 'rotary') return ['n_round'];
+  const k = {'left': 'n_left', 'sharp left': 'n_left', 'right': 'n_right', 'sharp right': 'n_right',
+             'slight left': 'n_sleft', 'slight right': 'n_sright', 'uturn': 'n_uturn'}[mod];
+  return [k || 'n_straight'];
+}
+// 依序播放女兒的錄音；只要缺任何一句，就整句改用系統語音
+let navSpeakToken = 0;
+function playBlob(blob) {
+  return new Promise(res => {
+    player.onended = res; player.onerror = res;
+    player.src = URL.createObjectURL(blob);
+    player.play().catch(res);
+  });
+}
+async function speakNav(keys, text) {
+  if (localStorage.getItem('gps_voice_on') === '0') return;
+  const token = ++navSpeakToken;
+  const blobs = [];
+  for (const k of keys) blobs.push(await DB.get(k));
+  if (token !== navSpeakToken) return;
+  if (blobs.every(Boolean)) {
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    for (const b of blobs) { if (token !== navSpeakToken) return; await playBlob(b); }
+  } else {
+    speak(text);
+  }
+}
+
 function showDestCard(name, lat, lng) {
   dest = {name, lat, lng};
   const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
@@ -310,7 +342,7 @@ async function fetchRoute(o) {
   if (j.code !== 'Ok' || !j.routes.length) throw new Error('no route');
   const r = j.routes[0];
   return {coords: r.geometry.coordinates, steps: r.legs.flatMap(l => l.steps), dist: r.distance, dur: r.duration,
-          next: 1, f250: false, f60: false, last: 0, lastReroute: Date.now()};
+          next: 1, f500: false, f250: false, f60: false, last: 0, lastReroute: Date.now()};
 }
 function drawRoute() {
   if (!mapReady) return;
@@ -334,8 +366,10 @@ async function startNav() {
         () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
     }
     follow = true; $('btnFollow').classList.add('active');
+    keepAwake();                                   // 導航時螢幕保持常亮
+    $('panel').classList.add('mini'); setTimeout(() => map.resize(), 50);   // 面板收小，地圖放大
     map.easeTo({center: [o.lng, o.lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1200});
-    speak('開始導航，全程' + fmtDist(nav.dist));
+    speakNav(['n_start'], '開始導航，全程' + fmtDist(nav.dist));
     renderNav(calcDist(o.lat, o.lng, nav.steps[1].maneuver.location[1], nav.steps[1].maneuver.location[0]));
   } catch (e) {
     alert('找不到路線，或位置／網路有問題，請稍後再試。');
@@ -353,11 +387,20 @@ function renderNav(d) {
   sub.textContent = `${dest.name}・剩餘 ${fmtDist(rem)}・約 ${mins} 分鐘`;
   const acts = document.createElement('div'); acts.className = 'acts';
   const e = document.createElement('button'); e.className = 'end'; e.textContent = '結束導航'; e.onclick = stopNav;
-  acts.append(e); c.append(big, sub, acts);
+  const mu = document.createElement('button'); mu.className = 'alt';
+  mu.textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
+  mu.onclick = () => {
+    const off = localStorage.getItem('gps_voice_on') !== '0';
+    localStorage.setItem('gps_voice_on', off ? '0' : '1'); mu.textContent = off ? '🔇' : '🔊';
+    if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
+  };
+  acts.append(mu, e); c.append(big, sub, acts);
 }
 
 function stopNav() {
   nav = null;
+  speechSynthesis && speechSynthesis.cancel(); player.pause();
+  if (watchId === null && wakeLock) { wakeLock.release(); wakeLock = null; }
   if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
   drawRoute();
   if (dest) showDestCard(dest.name, dest.lat, dest.lng); else $('navCard').className = 'navcard';
@@ -380,22 +423,27 @@ function navUpdate(lat, lng, acc, heading, speed) {
   let s = nav.steps[nav.next];
   let d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
   if (s.maneuver.type === 'arrive' && d < 30) {
-    speak('已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
+    speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
   }
   if (d < 25 && nav.next < nav.steps.length - 1) {
-    nav.next++; nav.f250 = false; nav.f60 = false;
+    nav.next++; nav.f500 = false; nav.f250 = false; nav.f60 = false;
     s = nav.steps[nav.next];
     d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
   }
-  if (!nav.f250 && d <= 250 && d > 60) { nav.f250 = true; speak('前方約' + (Math.round(d / 50) * 50) + '公尺，' + stepText(s)); }
-  if (!nav.f60 && d <= 60) { nav.f60 = true; speak(stepText(s)); }
+  if (!nav.f500 && d <= 550 && d > 320) {
+    nav.f500 = true; speakNav(['n_ahead', 'n_d500', ...stepKeys(s)], '前方約五百公尺，' + stepText(s));
+  } else if (!nav.f250 && d <= 250 && d > 100) {
+    nav.f500 = true; nav.f250 = true; speakNav(['n_ahead', 'n_d200', ...stepKeys(s)], '前方約兩百公尺，' + stepText(s));
+  } else if (!nav.f60 && d <= 60) {
+    nav.f500 = nav.f250 = nav.f60 = true; speakNav(stepKeys(s), stepText(s));
+  }
 
   // 偏離路線自動重新規劃
   let min = Infinity;
   for (const p of nav.coords) { const dd = calcDist(lat, lng, p[1], p[0]); if (dd < min) min = dd; }
   if (min > 60 && acc < 60 && now - nav.lastReroute > 20000) {
     nav.lastReroute = now;
-    fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speak('已偏離路線，重新規劃'); }).catch(() => {});
+    fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃'); }).catch(() => {});
   }
   renderNav(d);
 }
@@ -452,7 +500,20 @@ const SLOTS = [
   {key: 'stop',    name: '停止分享位置',   sug: '建議說：「到家啦！」',            tts: '已停止分享位置'},
   {key: 'online',  name: '有家人上線',     sug: '建議說：「有人上線囉！」',        tts: '有家人上線了'},
   {key: 'offline', name: '有家人離線',     sug: '建議說：「有人離線了喔」',        tts: '有家人離線了'},
-  {key: 'speed',   name: `超速提醒（>${SPEED_LIMIT} km/h）`, sug: '建議說：「開慢一點，注意安全喔！」', tts: '請開慢一點，注意安全'}
+  {key: 'speed',   name: `超速提醒（>${SPEED_LIMIT} km/h）`, sug: '建議說：「開慢一點，注意安全喔！」', tts: '請開慢一點，注意安全'},
+  {key: 'n_start',   name: '開始導航',     sug: '請說：「開始導航」',       tts: '開始導航'},
+  {key: 'n_ahead',   name: '前方',         sug: '請說：「前方」',           tts: '前方'},
+  {key: 'n_d500',    name: '五百公尺',     sug: '請說：「五百公尺」',       tts: '五百公尺'},
+  {key: 'n_d200',    name: '兩百公尺',     sug: '請說：「兩百公尺」',       tts: '兩百公尺'},
+  {key: 'n_left',    name: '左轉',         sug: '請說：「左轉」',           tts: '左轉'},
+  {key: 'n_right',   name: '右轉',         sug: '請說：「右轉」',           tts: '右轉'},
+  {key: 'n_sleft',   name: '稍微左轉',     sug: '請說：「稍微左轉」',       tts: '稍微左轉'},
+  {key: 'n_sright',  name: '稍微右轉',     sug: '請說：「稍微右轉」',       tts: '稍微右轉'},
+  {key: 'n_straight',name: '直行',         sug: '請說：「直行」',           tts: '直行'},
+  {key: 'n_uturn',   name: '迴轉',         sug: '請說：「請迴轉」',         tts: '請迴轉'},
+  {key: 'n_round',   name: '進入圓環',     sug: '請說：「進入圓環」',       tts: '進入圓環'},
+  {key: 'n_arrive',  name: '抵達目的地',   sug: '請說：「已抵達目的地」',   tts: '已抵達目的地'},
+  {key: 'n_reroute', name: '重新規劃路線', sug: '請說：「已偏離路線，重新規劃」', tts: '已偏離路線，重新規劃'}
 ];
 const DB = {
   open() { return new Promise((res, rej) => { const r = indexedDB.open('gps_voice', 1);
@@ -524,6 +585,11 @@ async function delSlot(key) { if (confirm('刪除這段錄音？')) { await DB.d
 async function renderSlots() {
   const box = $('slots'); box.innerHTML = '';
   for (const s of SLOTS) {
+    if (s.key === 'n_start') {
+      const h = document.createElement('div'); h.className = 'hint'; h.style.margin = '14px 0 8px';
+      h.innerHTML = '<b>導航語音</b>：導航時會把這些短句串起來播放，例如「前方」＋「兩百公尺」＋「右轉」。13 句<b>全部錄完</b>才會用女兒的聲音，缺任何一句就整句改用系統語音。路名不會報讀。';
+      box.appendChild(h);
+    }
     const has = !!(await DB.get(s.key));
     const recording = rec && rec.key === s.key;
     const d = document.createElement('div');
@@ -733,7 +799,7 @@ if ($('autoChk').checked && $('name').value.trim()) {
   setTimeout(() => { if (watchId === null) start(); }, 800);
 }
 // 回到頁面時重新保持螢幕不休眠
-document.addEventListener('visibilitychange', () => { if (!document.hidden && watchId !== null) keepAwake(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && (watchId !== null || nav)) keepAwake(); });
 </script>
 </body>
 </html>
