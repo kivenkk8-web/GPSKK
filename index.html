@@ -128,6 +128,7 @@
       </select>
     </div>
     <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
+    <label style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin-top:10px"><input type="checkbox" id="autoChk" style="width:auto"> 開啟頁面時自動分享我的位置</label>
     <div class="status" id="status">準備就緒（免開電腦，雲端即時同步）</div>
   </div>
 </div>
@@ -552,6 +553,15 @@ function exportCSV() {
 
 syncFamily();
 setInterval(syncFamily, 5000);
+
+/* ===== 開啟頁面自動分享 ===== */
+$('autoChk').checked = localStorage.getItem('gps_auto') === '1';
+$('autoChk').onchange = e => localStorage.setItem('gps_auto', e.target.checked ? '1' : '0');
+if ($('autoChk').checked && $('name').value.trim()) {
+  setTimeout(() => { if (watchId === null) start(); }, 800);
+}
+// 回到頁面時重新保持螢幕不休眠
+document.addEventListener('visibilitychange', () => { if (!document.hidden && watchId !== null) keepAwake(); });
 </script>
 </body>
 </html>
