@@ -35,6 +35,9 @@
  .pin{position:relative;width:20px;height:20px}
  .pin .dotp{width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
  .pin .lbl{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;font-size:12px;padding:3px 8px;border-radius:8px;white-space:nowrap;border:1px solid var(--border)}
+ .pin.me{width:44px;height:44px}
+ .pin.me .lbl{bottom:52px}
+ .pin img.my-icon{width:44px;height:44px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6);object-fit:cover;background:#fff;display:block}
 
  .panel{background:var(--card);border-top-left-radius:22px;border-top-right-radius:22px;padding:14px 16px 18px;border-top:1px solid var(--border);z-index:20}
  .metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
@@ -152,6 +155,7 @@ const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
 const colorOf = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return colors[h % colors.length]; };
 const toRad = d => d * Math.PI / 180;
+const MY_ICON_URL = 'dog.png';   // 改成你的大耳狗圖片網址，或同一目錄的檔名
 
 let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, lastFix = null;
 let course = null, totalMeters = 0, overCount = 0;
@@ -244,12 +248,15 @@ function toggleFollow() {
   if (follow && lastPos) map.easeTo({center: [lastPos.lng, lastPos.lat], zoom: Math.max(map.getZoom(), 16.5), duration: 800});
 }
 
-function upsertMarker(name, lnglat, label) {
+// isMe=true 時使用大耳狗圖示，其他家人維持彩色圓點
+function upsertMarker(name, lnglat, label, isMe = false) {
   const col = colorOf(name);
   if (!markers[name]) {
     const el = document.createElement('div');
-    el.className = 'pin';
-    el.innerHTML = `<div class="lbl"></div><div class="dotp" style="background:${col}"></div>`;
+    el.className = isMe ? 'pin me' : 'pin';
+    el.innerHTML = isMe
+      ? `<div class="lbl"></div><img class="my-icon" src="${MY_ICON_URL}" alt="我的位置">`
+      : `<div class="lbl"></div><div class="dotp" style="background:${col}"></div>`;
     markers[name] = new maplibregl.Marker({element: el}).setLngLat(lnglat).addTo(map);
   }
   markers[name].setLngLat(lnglat);
@@ -521,9 +528,9 @@ async function onPos(pos) {
   checkSpeed(kmh);
 
   const me = $('name').value.trim();
-  upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`);
+  upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`, true);
 
-  if (follow) {
+  if (follow && !NAV.zoomIn) {          // 路口放大期間不跟隨，避免視角被拉回
     const opt = {center: [lng, lat], duration: 1000};
     if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
     if (course != null && kmh > 5) opt.bearing = course;   // 行進方向朝上
@@ -626,8 +633,12 @@ function exportCSV() {
 /* ================= 導航模組 ================= */
 const NAV_OFF_ROUTE_M = 60;      // 偏離路線判斷距離 (m)
 const NAV_RECALC_MS = 15000;     // 重新規劃的最短間隔 (ms)
+const NAV_ZOOM_ENTER_M = 150;    // 距離轉彎點多少公尺時放大（高速公路可調到約 300）
+const NAV_ZOOM_EXIT_M = 250;     // 離開路口後超過多少公尺恢復跟隨
+const NAV_ZOOM_MAX = 18.5;       // 路口放大的最大縮放級別
 const NAV = {route: null, coords: null, steps: [], stepIdx: 0, dest: null,
-  marker: null, timer: null, announced: {}, offCount: 0, lastRecalc: 0, busy: false};
+  marker: null, timer: null, announced: {}, offCount: 0, lastRecalc: 0, busy: false,
+  zoomIn: false, zoomStep: -1};
 const $n = id => document.getElementById(id);
 const NAV_MOD = {left: '左', right: '右', 'slight left': '稍左', 'slight right': '稍右',
   'sharp left': '急左', 'sharp right': '急右', straight: '直行', uturn: '掉頭'};
@@ -712,6 +723,7 @@ async function calcRoute(from) {
   NAV.coords = rt.geometry.coordinates;                       // [lng,lat]
   NAV.steps = rt.legs[0].steps.filter(s => s.maneuver);
   NAV.stepIdx = 0; NAV.announced = {}; NAV.offCount = 0; NAV.lastRecalc = Date.now();
+  NAV.zoomIn = false; NAV.zoomStep = -1;                      // 新路線重置路口放大狀態
   map.getSource('route').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: rt.geometry}]});
   $n('navInfo').textContent = `總距離 ${(rt.distance / 1000).toFixed(1)} km，預估 ${Math.round(rt.duration / 60)} 分鐘`;
 }
@@ -753,6 +765,32 @@ function instrText(s) {
   return mod ? `${mod}轉${onRoad}` : '依指示行駛';
 }
 
+// 路口放大：同時框住目前位置與路口，並保持目前方向與俯仰
+function enterTurnZoom(nm) {
+  NAV.zoomIn = true;
+  map.fitBounds([[lastPos.lng, lastPos.lat], [nm[0], nm[1]]], {
+    padding: {top: 200, bottom: 120, left: 60, right: 60},  // 避開頂部提示列與右側按鈕
+    maxZoom: NAV_ZOOM_MAX,
+    pitch: is3D ? 60 : 0,
+    bearing: map.getBearing(),
+    duration: 900
+  });
+}
+
+// 離開路口：恢復一般跟隨視角（縮放回 17，並依行進方向旋轉）
+function exitTurnZoom() {
+  NAV.zoomIn = false;
+  if (follow && lastPos) {
+    map.easeTo({
+      center: [lastPos.lng, lastPos.lat],
+      zoom: 17,
+      pitch: is3D ? 60 : 0,
+      bearing: course != null ? course : map.getBearing(),
+      duration: 900
+    });
+  }
+}
+
 function navTick() {
   if (!NAV.route || !lastPos) return;
   const now = Date.now(), {lat, lng} = lastPos;
@@ -780,7 +818,11 @@ function navTick() {
   // 推進到下一個轉彎點
   while (NAV.stepIdx < NAV.steps.length - 1) {
     const m = NAV.steps[NAV.stepIdx].maneuver.location;
-    if (calcDist(lat, lng, m[1], m[0]) < 25) { NAV.stepIdx++; NAV.announced = {}; }
+    if (calcDist(lat, lng, m[1], m[0]) < 25) {
+      NAV.stepIdx++;
+      NAV.announced = {};
+      if (NAV.zoomIn) exitTurnZoom();   // 切換到下一個轉彎前先恢復視角
+    }
     else break;
   }
 
@@ -788,8 +830,17 @@ function navTick() {
   const nm = next.maneuver.location;
   const nd = calcDist(lat, lng, nm[1], nm[0]);
   const instr = instrText(next);
+  const isTurn = NAV.stepIdx < NAV.steps.length - 1;
 
-  if (nd <= 300 && !NAV.announced[300] && NAV.stepIdx < NAV.steps.length - 1) {
+  // 接近路口：自動放大（每個路口只觸發一次）；離開路口：恢復跟隨
+  if (follow && isTurn && nd <= NAV_ZOOM_ENTER_M && NAV.zoomStep !== NAV.stepIdx) {
+    NAV.zoomStep = NAV.stepIdx;
+    enterTurnZoom(nm);
+  } else if (NAV.zoomIn && nd > NAV_ZOOM_EXIT_M) {
+    exitTurnZoom();
+  }
+
+  if (nd <= 300 && !NAV.announced[300] && isTurn) {
     NAV.announced[300] = true;
     say('nav', {text: `${Math.round(nd / 10) * 10} 公尺後${instr}`, gap: 0});
   }
@@ -817,6 +868,7 @@ async function recalcRoute() {
 function stopNav() {
   NAV.route = null; NAV.coords = null; NAV.steps = []; NAV.stepIdx = 0;
   NAV.announced = {}; NAV.offCount = 0;
+  NAV.zoomIn = false; NAV.zoomStep = -1;   // 重置路口放大狀態
   clearInterval(NAV.timer); NAV.timer = null;
   if (map.getSource('route')) map.getSource('route').setData({type: 'FeatureCollection', features: []});
   if (NAV.marker) NAV.marker.remove();
