@@ -218,6 +218,8 @@ const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/liberty',   // 含 3D 建築，免 API key
   center: [121, 23.7], zoom: 7, pitch: 60, bearing: 0,
+  // 地圖限制在台灣及周邊離島範圍，避免拖曳到中國大陸。
+  maxBounds: [[117.0, 20.0], [124.5, 27.5]], minZoom: 6,
   maxPitch: 75, attributionControl: {compact: true}
 });
 map.on('load', () => {
@@ -693,7 +695,7 @@ function injectNavUI() {
   m.addEventListener('click', e => { if (e.target === m) closeNav(); });
   m.innerHTML = `<div class="sheet">
     <h3>🧭 導航到目的地</h3>
-    <div class="hint">請先按「開始分享我的位置」，導航需要持續取得目前位置。可輸入或按麥克風說出地址、地標，選擇搜尋結果即可規劃路線；語音辨識需使用支援的瀏覽器並允許麥克風，建議以 HTTPS 開啟。地圖資料來自 OpenStreetMap，路線為公用服務計算，僅供參考，請依道路標誌行駛。</div>
+    <div class="hint">請先按「開始分享我的位置」，導航需要持續取得目前位置。可輸入或按麥克風說出地址、地標，選擇搜尋結果即可規劃路線；語音辨識使用繁體中文（台灣）設定，搜尋結果限定台灣（含離島）；請說出縣市及地標名稱以提高準確度。需使用支援的瀏覽器並允許麥克風，建議以 HTTPS 開啟。地圖顯示範圍以台灣及周邊離島為主，地圖資料來自 OpenStreetMap，路線為公用服務計算，僅供參考，請依道路標誌行駛。</div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
       <input id="navQ" placeholder="輸入或說出目的地，例如：台北車站" style="flex:1">
       <button class="btn-sm" id="navSearch" style="padding:0 14px">搜尋</button>
@@ -729,7 +731,7 @@ function toggleNavVoiceInput() {
 
   try {
     navRecognition = new SpeechRecognition();
-    navRecognition.lang = 'zh-TW';
+    navRecognition.lang = 'zh-TW'; // 繁體中文（台灣）語音辨識
     navRecognition.continuous = false;
     navRecognition.interimResults = true;
     navRecognition.maxAlternatives = 1;
@@ -737,7 +739,7 @@ function toggleNavVoiceInput() {
     navRecognition.onstart = () => {
       navVoiceListening = true;
       $n('navVoiceBtn').textContent = '■ 停止語音輸入';
-      $n('navVoiceStatus').textContent = '正在聆聽，請說出目的地…';
+      $n('navVoiceStatus').textContent = '正在聆聽（台灣繁體中文），請說出縣市及目的地…';
     };
 
     navRecognition.onresult = event => {
@@ -789,7 +791,7 @@ function toggleNavVoiceInput() {
 
 function openNav() {
   $n('navModal').classList.add('show');
-  $n('navVoiceStatus').textContent = '按下麥克風後，說出目的地名稱或地址。';
+  $n('navVoiceStatus').textContent = '台灣地區搜尋：請說出縣市＋地點，例如「桃園高鐵站」。';
   setTimeout(() => $n('navQ').focus(), 100);
 }
 function closeNav() {
@@ -803,10 +805,18 @@ async function searchPlace() {
   const box = $n('navResults');
   box.textContent = '搜尋中…';
   try {
-    const r = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=5&accept-language=zh-TW&q=${encodeURIComponent(q)}`);
-    const arr = await r.json();
+    const params = new URLSearchParams({
+      format: 'jsonv2',
+      limit: '8',
+      addressdetails: '1',
+      countrycodes: 'tw',          // 僅搜尋台灣，排除中國大陸同名地點
+      'accept-language': 'zh-TW,zh-Hant',
+      q
+    });
+    const r = await fetch(`https://nominatim.openstreetmap.org/search?${params.toString()}`);
+    const arr = (await r.json()).filter(p => !p.address?.country_code || p.address.country_code.toLowerCase() === 'tw');
     box.innerHTML = '';
-    if (!arr.length) { box.textContent = '找不到地點，請換個關鍵字'; return; }
+    if (!arr.length) { box.textContent = '台灣範圍內找不到這個地點，請加上縣市名稱，例如「桃園市中壢車站」。'; return; }
     arr.forEach(p => {
       const name = p.display_name.split(',').slice(0, 2).join(',');
       const d = document.createElement('div');
