@@ -154,6 +154,47 @@
    .navcard{max-width:60vw}
    .search-box{right:64px}
  }
+
+ /* ===== 導航模式（仿導航王版面：左上轉彎、底部到達資訊、速限牌） ===== */
+ .turn,.botrow{display:none}
+ .turn{position:absolute;top:10px;left:10px;z-index:8;align-items:center;gap:12px;background:rgba(11,17,32,.95);border:1px solid var(--border);border-radius:16px;padding:8px 16px 8px 12px;max-width:56%;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+ .tarrow{width:52px;height:52px;flex:none}
+ .tarrow svg{width:100%;height:100%}
+ .tdist{font-size:34px;font-weight:800;line-height:1.05;white-space:nowrap}
+ .tdist small{font-size:16px;font-weight:700;margin-left:4px;color:#cbd5e1}
+ .tname{font-size:17px;font-weight:700;margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:34vw}
+ .botrow{position:absolute;left:10px;right:150px;bottom:10px;z-index:8;align-items:center;gap:10px;pointer-events:none}
+ .botrow>*{pointer-events:auto}
+ .navbar{display:flex;align-items:center;background:rgba(11,17,32,.95);border:1px solid var(--border);border-radius:16px;padding:6px 6px 6px 4px;box-shadow:0 6px 18px rgba(0,0,0,.55)}
+ .nb{text-align:center;padding:0 12px;border-right:1px solid var(--border)}
+ .nb:last-of-type{border-right:0}
+ .nb b{display:block;font-size:20px;line-height:1.15}
+ .nb small{font-size:11px;color:var(--sub)}
+ .navbar button{margin-left:6px;padding:8px 10px;border:0;border-radius:10px;background:#334155;color:#fff;font-weight:700;font-size:14px}
+ .navbar button.end{background:#dc2626}
+ .roadpill{flex:1;min-width:0;text-align:center;background:rgba(11,17,32,.95);border:1px solid var(--border);border-radius:99px;padding:10px 14px;font-size:16px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .roadpill:empty{visibility:hidden}
+ .hud .lim{display:none;width:46px;height:46px;border-radius:50%;border:5px solid #dc2626;background:#fff;color:#111;font-weight:800;font-size:19px;align-items:center;justify-content:center;margin-bottom:6px}
+ .hud .lim.show{display:flex}
+ body.navmode .topbar,body.navmode .panel,body.navmode .search-box,body.navmode .family-bar{display:none!important}
+ body.navmode .app{grid-template-columns:minmax(0,1fr)!important}
+ body.navmode .turn{display:flex}
+ body.navmode .botrow{display:flex}
+ body.navmode .pin.mine{display:none}
+ body.navmode .hudroad,body.navmode .hudeta{display:none}
+ body.navmode .hud{left:auto!important;right:66px;bottom:10px!important;transform:scale(.9)!important;transform-origin:right bottom!important}
+ body.navmode .exitbar{left:auto!important;right:66px;top:10px;bottom:auto!important;max-width:36%}
+ body.navmode .cambar{left:10px!important;right:150px!important;bottom:76px!important}
+ @media (orientation:portrait){
+   body.navmode .botrow{right:10px;flex-wrap:wrap;gap:6px}
+   body.navmode .roadpill{order:-1;flex:1 1 100%}
+   body.navmode .navbar{width:100%;justify-content:space-between}
+   body.navmode .nb{padding:0 6px}
+   body.navmode .hud{bottom:120px!important}
+   body.navmode .cambar{right:10px!important;bottom:170px!important}
+   body.navmode .side-btns{bottom:130px}
+   body.navmode .exitbar{top:90px}
+ }
 </style>
 </head>
 <body>
@@ -186,9 +227,21 @@
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
     </div>
-    <div class="hud" id="hud"><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
+    <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="cambar" id="camBar"></div>
     <div class="exitbar" id="exitBar"></div>
+    <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
+    <div class="botrow" id="botRow">
+      <div class="navbar">
+        <div class="nb"><b id="nbNow">--:--</b><small>現在</small></div>
+        <div class="nb"><b id="nbEta">--:--</b><small>抵達</small></div>
+        <div class="nb"><b id="nbMin">--</b><small>分鐘</small></div>
+        <div class="nb"><b id="nbKm">--</b><small>公里</small></div>
+        <button id="nbMute" onclick="toggleMute()">🔊</button>
+        <button class="end" onclick="stopNav()">結束</button>
+      </div>
+      <div class="roadpill" id="roadPill"></div>
+    </div>
     <div class="side-btns">
       <button class="round-btn" id="btnFull" onclick="toggleFull()">⛶</button>
       <button class="round-btn" id="btnNight" onclick="toggleNight()">🌙</button>
@@ -281,12 +334,12 @@ map.on('load', () => {
   map.addLayer({
     id: 'route-casing', type: 'line', source: 'route',
     layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': '#0f172a', 'line-width': 15, 'line-opacity': 0.9}
+    paint: {'line-color': '#0b2a55', 'line-width': 20, 'line-opacity': 0.95}
   });
   map.addLayer({
     id: 'route-line', type: 'line', source: 'route',
     layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': '#22d3ee', 'line-width': 10, 'line-opacity': 0.95}
+    paint: {'line-color': '#3b9dff', 'line-width': 12, 'line-opacity': 0.98}
   });
   map.addSource('trails', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({
@@ -472,7 +525,10 @@ async function startNav() {
     }
     follow = true; $('btnFollow').classList.add('active');
     keepAwake();                                   // 導航時螢幕保持常亮
-    $('panel').classList.add('mini'); setTimeout(() => map.resize(), 50);   // 面板收小，地圖放大
+    $('panel').classList.add('mini');
+    document.body.classList.add('navmode');         // 進入導航版面（隱藏搜尋、面板，顯示轉彎看板與底部資訊）
+    $('nbMute').textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
+    setTimeout(() => map.resize(), 100);
     map.easeTo({center: [o.lng, o.lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1200});
     speakNav(['n_start'], '開始導航，全程' + fmtDist(nav.dist));
     renderNav(calcDist(o.lat, o.lng, nav.steps[1].maneuver.location[1], nav.steps[1].maneuver.location[0]));
@@ -482,31 +538,58 @@ async function startNav() {
   }
 }
 
+function arrowSVG(s) {
+  const m = s.maneuver, mod = m.modifier || '';
+  if (m.type === 'arrive') return '<div style="font-size:44px;line-height:52px;text-align:center">🏁</div>';
+  if (m.type === 'roundabout' || m.type === 'rotary') return '<div style="font-size:44px;line-height:52px;text-align:center">⟳</div>';
+  const rot = {'straight': 0, 'slight right': 45, 'right': 90, 'sharp right': 135, 'uturn': 180,
+               'sharp left': -135, 'left': -90, 'slight left': -45}[mod];
+  const a = rot == null ? 0 : rot;
+  return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M12 2 L3 12 h6 v10 h6 V12 h6 z" fill="#fff"/></svg>`;
+}
+
 function renderNav(d) {
   const s = nav.steps[nav.next];
   let rem = d; for (let i = nav.next; i < nav.steps.length; i++) rem += nav.steps[i].distance || 0;
   const mins = Math.max(1, Math.round(rem * (nav.dur / nav.dist) / 60));
-  const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
-  const big = document.createElement('div'); big.className = 'big'; big.textContent = fmtDist(d) + ' 後 ' + stepText(s);
-  const sub = document.createElement('div'); sub.className = 'sub';
-  const etaStr = new Date(Date.now() + mins * 60000).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
-  sub.textContent = `${dest.name}・剩餘 ${fmtDist(rem)}・約 ${mins} 分鐘・預計 ${etaStr} 抵達`;
-  $('hudEta').textContent = `預計 ${etaStr}・${mins} 分`;
-  const acts = document.createElement('div'); acts.className = 'acts';
-  const e = document.createElement('button'); e.className = 'end'; e.textContent = '結束導航'; e.onclick = stopNav;
-  const mu = document.createElement('button'); mu.className = 'alt';
-  mu.textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
-  mu.onclick = () => {
-    const off = localStorage.getItem('gps_voice_on') !== '0';
-    localStorage.setItem('gps_voice_on', off ? '0' : '1'); mu.textContent = off ? '🔇' : '🔊';
-    if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
-  };
-  acts.append(mu, e); c.append(big, sub, acts);
+  const eta = new Date(Date.now() + mins * 60000).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
+  const near = d >= 1000 ? [(d / 1000).toFixed(1), '公里'] : [String(Math.round(d / 10) * 10), '公尺'];
+  $('tDist').innerHTML = near[0] + '<small>' + near[1] + '</small>';
+  $('tName').textContent = s.name || stepText(s);
+  $('tArrow').innerHTML = arrowSVG(s);
+  $('nbEta').textContent = eta;
+  $('nbMin').textContent = mins;
+  $('nbKm').textContent = (rem / 1000).toFixed(1);
+  const cur = nav.steps[Math.max(0, nav.next - 1)];
+  $('roadPill').textContent = (cur && cur.name) || '';
 }
+
+function toggleMute() {
+  const off = localStorage.getItem('gps_voice_on') !== '0';
+  localStorage.setItem('gps_voice_on', off ? '0' : '1');
+  $('nbMute').textContent = off ? '🔇' : '🔊';
+  if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
+}
+
+// 導航時的車子箭頭（朝行進方向）
+let navCar = null;
+function updateCar(lat, lng, heading) {
+  if (!navCar) {
+    const el = document.createElement('div');
+    el.innerHTML = '<svg width="46" height="46" viewBox="0 0 24 24"><path d="M12 1.5 L20.5 21 L12 16.5 L3.5 21 Z" fill="#f97316" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    navCar = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat([lng, lat]).addTo(map);
+  }
+  navCar.setLngLat([lng, lat]);
+  if (heading != null && !isNaN(heading)) navCar.setRotation(heading);
+}
+function removeCar() { if (navCar) { navCar.remove(); navCar = null; } }
 
 function stopNav() {
   nav = null;
   $('hudEta').textContent = '';
+  document.body.classList.remove('navmode');
+  removeCar();
+  setTimeout(() => map.resize(), 100);
   speechSynthesis && speechSynthesis.cancel(); player.pause();
   if (watchId === null) { hideHud(); $('camBar').classList.remove('show'); }
   if (watchId === null && wakeLock) { wakeLock.release(); wakeLock = null; }
@@ -520,6 +603,7 @@ function navUpdate(lat, lng, acc, heading, speed) {
   const now = Date.now();
   if (now - nav.last < 700) return;
   nav.last = now;
+  updateCar(lat, lng, heading);
   if (watchId === null) {   // 沒在分享位置時，由導航自己更新地圖
     lastPos = {lat, lng};
     upsertMarker('我', [lng, lat], '我');
@@ -530,6 +614,7 @@ function navUpdate(lat, lng, acc, heading, speed) {
       const opt = {center: [lng, lat], duration: 1000};
       if (heading != null && !isNaN(heading) && speed != null && speed * 3.6 > 5) opt.bearing = heading;
       opt.zoom = navZoom(kmh);
+      opt.pitch = is3D ? 65 : 0;
       map.easeTo(opt);
     }
   }
@@ -601,6 +686,7 @@ function upsertMarker(name, lnglat, label) {
     const el = document.createElement('div');
     el.className = 'pin';
     el.innerHTML = `<div class="lbl"></div><div class="dotp" style="background:${col}"></div>`;
+    if (name === '我' || name === $('name').value.trim()) el.classList.add('mine');
     markers[name] = new maplibregl.Marker({element: el}).setLngLat(lnglat).addTo(map);
   }
   markers[name].setLngLat(lnglat);
@@ -799,7 +885,7 @@ async function onPos(pos) {
     const opt = {center: [lng, lat], duration: 1000};
     if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
     if (c.heading != null && !isNaN(c.heading) && kmh > 5) opt.bearing = c.heading;  // 行進方向朝上
-    if (nav) opt.zoom = navZoom(kmh);   // 導航時依車速自動縮放
+    if (nav) { opt.zoom = navZoom(kmh); opt.pitch = is3D ? 65 : 0; }   // 導航時依車速縮放、壓低視角
     map.easeTo(opt);
   }
 
@@ -926,8 +1012,54 @@ document.addEventListener('fullscreenchange', () => {
 window.addEventListener('orientationchange', () => setTimeout(() => map.resize(), 300));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(() => map.resize(), 200));
 
+/* ===== 國道／快速道路：前方交流道出口距離（資料：OpenStreetMap motorway_junction） ===== */
+let juncs = [], juncCenter = null, juncFetching = false, juncLast = 0;
+async function loadJuncs(lat, lng) {
+  if (juncFetching) return;
+  juncFetching = true;
+  try {
+    const q = `[out:json][timeout:25];node["highway"="motorway_junction"](around:25000,${lat},${lng});out;`;
+    const j = await (await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q))).json();
+    juncs = (j.elements || []).map(e => {
+      const t = e.tags || {};
+      return {lat: e.lat, lng: e.lon, name: t['name:zh'] || t.name || '', ref: t.ref || '', to: t.exit_to || t.destination || '', s2: false, s5: false};
+    });
+    juncCenter = {lat, lng};
+  } catch (e) {} finally { juncFetching = false; }
+}
+function juncLabel(c) {
+  if (c.name) return /交流道|系統|端|出口|服務區/.test(c.name) ? c.name : c.name + '交流道';
+  return c.to || (c.ref ? '出口 ' + c.ref : '前方出口');
+}
+function juncCheck(lat, lng, hd, kmh) {
+  const bar = $('exitBar');
+  if (hd == null || kmh < 50) { bar.classList.remove('show'); return; }
+  const now = Date.now();
+  if ((!juncCenter || calcDist(juncCenter.lat, juncCenter.lng, lat, lng) > 12000) && now - juncLast > 30000) {
+    juncLast = now; loadJuncs(lat, lng);
+  }
+  let best = null;
+  for (const c of juncs) {
+    if (Math.abs(c.lat - lat) > 0.2 || Math.abs(c.lng - lng) > 0.2) continue;
+    const d = calcDist(lat, lng, c.lat, c.lng);
+    if (d > 15000 || d < 80) continue;
+    const diff = Math.abs(((bearingTo(lat, lng, c.lat, c.lng) - hd + 540) % 360) - 180);
+    if (diff > (d > 3000 ? 55 : 35)) continue;             // 只看車頭前方
+    if (!best || d < best.d) best = {c, d};
+  }
+  if (!best) { bar.classList.remove('show'); return; }
+  const c = best.c, label = juncLabel(c);
+  bar.textContent = `🛣 下一個出口 ${c.ref ? '[' + c.ref + '] ' : ''}${label}・${fmtDist(best.d)}`;
+  bar.classList.add('show');
+  if (best.d <= 2200 && best.d > 900 && !c.s2) { c.s2 = true; speak('前方兩公里，' + label); }
+  else if (best.d <= 650 && !c.s5) { c.s2 = c.s5 = true; speak('前方五百公尺，' + label); }
+}
+
 /* ===== 時鐘（頂端永遠顯示現在時間） ===== */
-function tickClock() { $('clock').textContent = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false}); }
+function tickClock() {
+  const t = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
+  $('clock').textContent = t; $('nbNow').textContent = t;
+}
 tickClock(); setInterval(tickClock, 1000);
 
 /* ===== 夜間模式（降低地圖亮度，18:00–06:00 預設開啟） ===== */
@@ -946,6 +1078,8 @@ let hudLimit = null;
 function updateHud(kmh) {
   const h = $('hud'); h.style.display = 'flex';
   $('hudSpd').textContent = Math.round(kmh);
+  $('hudLim').textContent = hudLimit || '';
+  $('hudLim').classList.toggle('show', !!hudLimit);
   h.classList.toggle('over', hudLimit != null && kmh > hudLimit + 3);
   const st = nav && nav.steps[Math.max(0, nav.next - 1)];
   $('hudRoad').textContent = (st && st.name) || '';
