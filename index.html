@@ -693,11 +693,13 @@ function injectNavUI() {
   m.addEventListener('click', e => { if (e.target === m) closeNav(); });
   m.innerHTML = `<div class="sheet">
     <h3>🧭 導航到目的地</h3>
-    <div class="hint">請先按「開始分享我的位置」，導航需要持續取得目前位置。輸入地址或地標，選擇搜尋結果即可規劃路線。地圖資料來自 OpenStreetMap，路線為公用服務計算，僅供參考，請依道路標誌行駛。</div>
+    <div class="hint">請先按「開始分享我的位置」，導航需要持續取得目前位置。可輸入或按麥克風說出地址、地標，選擇搜尋結果即可規劃路線；語音辨識需使用支援的瀏覽器並允許麥克風，建議以 HTTPS 開啟。地圖資料來自 OpenStreetMap，路線為公用服務計算，僅供參考，請依道路標誌行駛。</div>
     <div style="display:flex;gap:8px;margin-bottom:10px">
-      <input id="navQ" placeholder="例如：台北車站" style="flex:1">
+      <input id="navQ" placeholder="輸入或說出目的地，例如：台北車站" style="flex:1">
       <button class="btn-sm" id="navSearch" style="padding:0 14px">搜尋</button>
     </div>
+    <button class="file-btn" id="navVoiceBtn" type="button" style="margin-bottom:10px">🎙️ 語音輸入目的地</button>
+    <div class="hint" id="navVoiceStatus">按下麥克風後，說出目的地名稱或地址。</div>
     <div id="navResults"></div>
     <div id="navInfo" class="hint"></div>
     <button class="btn-main stop" id="navStop" style="padding:12px;margin-top:8px;display:none">結束導航</button>
@@ -705,12 +707,95 @@ function injectNavUI() {
   </div>`;
   document.body.appendChild(m);
   $n('navSearch').onclick = searchPlace;
+  $n('navVoiceBtn').onclick = toggleNavVoiceInput;
   $n('navQ').addEventListener('keydown', e => { if (e.key === 'Enter') searchPlace(); });
   $n('navStop').onclick = stopNav;
 }
 
-function openNav() { $n('navModal').classList.add('show'); setTimeout(() => $n('navQ').focus(), 100); }
-function closeNav() { $n('navModal').classList.remove('show'); }
+let navRecognition = null;
+let navVoiceListening = false;
+
+function toggleNavVoiceInput() {
+  if (navVoiceListening && navRecognition) {
+    navRecognition.stop();
+    return;
+  }
+
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) {
+    $n('navVoiceStatus').textContent = '目前瀏覽器不支援語音辨識，請改用 Chrome 或 Edge，或直接輸入目的地。';
+    return;
+  }
+
+  try {
+    navRecognition = new SpeechRecognition();
+    navRecognition.lang = 'zh-TW';
+    navRecognition.continuous = false;
+    navRecognition.interimResults = true;
+    navRecognition.maxAlternatives = 1;
+
+    navRecognition.onstart = () => {
+      navVoiceListening = true;
+      $n('navVoiceBtn').textContent = '■ 停止語音輸入';
+      $n('navVoiceStatus').textContent = '正在聆聽，請說出目的地…';
+    };
+
+    navRecognition.onresult = event => {
+      let interim = '';
+      let finalText = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        const phrase = event.results[i][0].transcript.trim();
+        if (event.results[i].isFinal) finalText += phrase;
+        else interim += phrase;
+      }
+
+      const heard = (finalText || interim).trim();
+      if (heard) {
+        $n('navQ').value = heard;
+        $n('navVoiceStatus').textContent = finalText
+          ? `辨識結果：「${finalText}」，正在搜尋目的地…`
+          : `聽到：「${interim}」`;
+      }
+
+      if (finalText.trim()) {
+        $n('navQ').value = finalText.trim();
+        setTimeout(() => searchPlace(), 250);
+      }
+    };
+
+    navRecognition.onerror = event => {
+      const messages = {
+        'not-allowed': '麥克風權限遭拒，請在瀏覽器網站設定中允許麥克風。',
+        'service-not-allowed': '語音服務無法使用，請確認網路與瀏覽器權限。',
+        'no-speech': '沒有辨識到語音，請再按一次麥克風。',
+        'audio-capture': '找不到可用的麥克風。',
+        'network': '語音辨識連線失敗，請檢查網路後重試。'
+      };
+      $n('navVoiceStatus').textContent = messages[event.error] || `語音辨識發生問題：${event.error}`;
+    };
+
+    navRecognition.onend = () => {
+      navVoiceListening = false;
+      $n('navVoiceBtn').textContent = '🎙️ 語音輸入目的地';
+    };
+
+    navRecognition.start();
+  } catch (err) {
+    navVoiceListening = false;
+    $n('navVoiceBtn').textContent = '🎙️ 語音輸入目的地';
+    $n('navVoiceStatus').textContent = '無法啟動語音辨識，請確認麥克風權限或重新整理頁面。';
+  }
+}
+
+function openNav() {
+  $n('navModal').classList.add('show');
+  $n('navVoiceStatus').textContent = '按下麥克風後，說出目的地名稱或地址。';
+  setTimeout(() => $n('navQ').focus(), 100);
+}
+function closeNav() {
+  if (navVoiceListening && navRecognition) navRecognition.stop();
+  $n('navModal').classList.remove('show');
+}
 
 async function searchPlace() {
   const q = $n('navQ').value.trim();
@@ -729,7 +814,10 @@ async function searchPlace() {
       d.innerHTML = `<div class="nm"></div><div class="sg"></div>`;
       d.querySelector('.nm').textContent = name;
       d.querySelector('.sg').textContent = p.display_name;
-      d.onclick = () => startNav(+p.lat, +p.lon, name);
+      d.onclick = () => {
+        if (navVoiceListening && navRecognition) navRecognition.stop();
+        startNav(+p.lat, +p.lon, name);
+      };
       box.appendChild(d);
     });
   } catch (e) { box.textContent = '搜尋失敗，請檢查網路連線'; }
