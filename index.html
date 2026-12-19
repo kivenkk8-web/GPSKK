@@ -101,6 +101,8 @@
  .hud small{font-size:11px;color:var(--sub)}
  .hud.over{border-color:#ef4444;background:rgba(127,29,29,.92)}
  .hudroad{margin-top:4px;font-size:11px;max-width:120px;text-align:center;color:#cbd5e1}
+ .hudeta{margin-top:4px;font-size:12px;font-weight:700;color:#38bdf8;text-align:center}
+ .hudeta:empty{display:none}
  .cambar{position:absolute;left:108px;right:70px;bottom:14px;z-index:6;display:none;background:#b91c1c;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
  .cambar.show{display:block}
  .cambar.over{animation:pulse .6s infinite}
@@ -153,7 +155,7 @@
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位</div>
+    <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位 <span id="clock" style="font-weight:800;color:#38bdf8;margin-left:6px"></span></div>
     <div style="display:flex;gap:6px">
       <button class="btn-sm" onclick="openVoice()">🎙 語音／測速</button>
       <button class="btn-sm" onclick="exportCSV()">匯出CSV</button>
@@ -180,7 +182,7 @@
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
     </div>
-    <div class="hud" id="hud"><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div></div>
+    <div class="hud" id="hud"><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="cambar" id="camBar"></div>
     <div class="side-btns">
       <button class="round-btn" id="btnFull" onclick="toggleFull()">⛶</button>
@@ -482,7 +484,9 @@ function renderNav(d) {
   const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
   const big = document.createElement('div'); big.className = 'big'; big.textContent = fmtDist(d) + ' 後 ' + stepText(s);
   const sub = document.createElement('div'); sub.className = 'sub';
-  sub.textContent = `${dest.name}・剩餘 ${fmtDist(rem)}・約 ${mins} 分鐘`;
+  const etaStr = new Date(Date.now() + mins * 60000).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
+  sub.textContent = `${dest.name}・剩餘 ${fmtDist(rem)}・約 ${mins} 分鐘・預計 ${etaStr} 抵達`;
+  $('hudEta').textContent = `預計 ${etaStr}・${mins} 分`;
   const acts = document.createElement('div'); acts.className = 'acts';
   const e = document.createElement('button'); e.className = 'end'; e.textContent = '結束導航'; e.onclick = stopNav;
   const mu = document.createElement('button'); mu.className = 'alt';
@@ -497,6 +501,7 @@ function renderNav(d) {
 
 function stopNav() {
   nav = null;
+  $('hudEta').textContent = '';
   speechSynthesis && speechSynthesis.cancel(); player.pause();
   if (watchId === null) { hideHud(); $('camBar').classList.remove('show'); }
   if (watchId === null && wakeLock) { wakeLock.release(); wakeLock = null; }
@@ -917,6 +922,10 @@ document.addEventListener('fullscreenchange', () => {
 });
 window.addEventListener('orientationchange', () => setTimeout(() => map.resize(), 300));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(() => map.resize(), 200));
+
+/* ===== 時鐘（頂端永遠顯示現在時間） ===== */
+function tickClock() { $('clock').textContent = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false}); }
+tickClock(); setInterval(tickClock, 1000);
 
 /* ===== 夜間模式（降低地圖亮度，18:00–06:00 預設開啟） ===== */
 (function () {
