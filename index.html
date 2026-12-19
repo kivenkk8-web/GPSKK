@@ -28,6 +28,8 @@
  .cam-banner{position:absolute;top:118px;left:10px;right:10px;z-index:5;background:#b45309;border:1px solid #f59e0b;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;display:none;text-align:center}
  .cam-banner.show{display:block}
  .cam-banner.over{background:#dc2626;border-color:#ef4444}
+ .sig-banner{position:absolute;left:14px;bottom:14px;z-index:5;background:#facc15;color:#111827;border:1px solid #fde047;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;display:none;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+ .sig-banner.show{display:block}
  .side-btns{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:10px}
  .round-btn{width:44px;height:44px;border-radius:50%;background:var(--card);border:1px solid var(--border);color:#fff;font-size:16px;font-weight:700;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,0,0,.45)}
  .round-btn.active{background:var(--primary);border-color:var(--primary)}
@@ -87,6 +89,7 @@
     <div class="family-bar" id="familyBar"></div>
     <div class="cam-banner" id="camBanner"></div>
     <div id="map"></div>
+    <div class="sig-banner" id="sigBanner"></div>
     <div class="side-btns">
       <button class="round-btn active" id="btn3d" onclick="toggle3D()">3D</button>
       <button class="round-btn active" id="btnFollow" onclick="toggleFollow()">🎯</button>
@@ -121,6 +124,7 @@
     <div class="sw"><span>啟用語音提示</span><input type="checkbox" id="voiceOn" onchange="localStorage.setItem('gps_voice_on',this.checked?'1':'0')"></div>
     <div class="sw"><span>沒錄音時用系統語音代替</span><input type="checkbox" id="ttsOn" onchange="localStorage.setItem('gps_tts_on',this.checked?'1':'0')"></div>
     <div class="sw"><span>啟用測速照相提醒</span><input type="checkbox" id="camOn" onchange="localStorage.setItem('gps_cam_on',this.checked?'1':'0')"></div>
+    <div class="sw"><span>啟用紅綠燈提醒（導航時）</span><input type="checkbox" id="sigOn" onchange="localStorage.setItem('gps_sig_on',this.checked?'1':'0')"></div>
 
     <div class="sec">🔊 語音錄製（每段最長 8 秒）</div>
     <div id="slots"></div>
@@ -155,7 +159,7 @@ const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
 const colorOf = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return colors[h % colors.length]; };
 const toRad = d => d * Math.PI / 180;
-const MY_ICON_URL = 'https://us03-imgcdn.ymcart.com/74648/2024/05/15/8/d/8dd9a4cc69943696.jpg';   // 改成你的大耳狗圖片網址，或同一目錄的檔名
+const MY_ICON_URL = 'dog.png';   // 改成你的大耳狗圖片網址，或同一目錄的檔名
 
 let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, lastFix = null;
 let course = null, totalMeters = 0, overCount = 0;
@@ -217,9 +221,15 @@ map.on('load', () => {
     id: 'cams-dot', type: 'circle', source: 'cams',
     paint: {'circle-radius': 6, 'circle-color': '#ef4444', 'circle-stroke-color': '#fff', 'circle-stroke-width': 2}
   });
+  map.addSource('sigs', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  map.addLayer({
+    id: 'sigs-dot', type: 'circle', source: 'sigs',
+    paint: {'circle-radius': 5, 'circle-color': '#facc15', 'circle-stroke-color': '#111827', 'circle-stroke-width': 1.5}
+  });
   mapReady = true;
   renderCams();
   pushTrails();
+  updateSigLayer();
 });
 map.on('dragstart', () => { if (follow) { follow = false; $('btnFollow').classList.remove('active'); } });
 
@@ -378,6 +388,7 @@ function openVoice() {
   $('voiceOn').checked = localStorage.getItem('gps_voice_on') !== '0';
   $('ttsOn').checked = localStorage.getItem('gps_tts_on') !== '0';
   $('camOn').checked = localStorage.getItem('gps_cam_on') !== '0';
+  $('sigOn').checked = localStorage.getItem('gps_sig_on') !== '0';
   updateCamCount();
   renderSlots(); $('voiceModal').classList.add('show');
 }
@@ -636,9 +647,14 @@ const NAV_RECALC_MS = 15000;     // 重新規劃的最短間隔 (ms)
 const NAV_ZOOM_ENTER_M = 150;    // 距離轉彎點多少公尺時放大（高速公路可調到約 300）
 const NAV_ZOOM_EXIT_M = 250;     // 離開路口後超過多少公尺恢復跟隨
 const NAV_ZOOM_MAX = 18.5;       // 路口放大的最大縮放級別
+const SIG_QUERY_MAX_SPAN = 0.25; // 路線範圍超過此經緯度跨度（約 28 km）就不查詢紅綠燈
+const SIG_NEAR_ROUTE_M = 25;     // 紅綠燈距離路線多少公尺內才視為本路線的號誌
+const SIG_TIERS = [300, 100];    // 紅綠燈分段提醒距離 (m)
+const SIG_SHOW_M = 320;          // 前方多少公尺內顯示紅綠燈提示
 const NAV = {route: null, coords: null, steps: [], stepIdx: 0, dest: null,
   marker: null, timer: null, announced: {}, offCount: 0, lastRecalc: 0, busy: false,
-  zoomIn: false, zoomStep: -1};
+  zoomIn: false, zoomStep: -1,
+  allSigs: [], sigBox: null, sigs: [], sigStage: {}};
 const $n = id => document.getElementById(id);
 const NAV_MOD = {left: '左', right: '右', 'slight left': '稍左', 'slight right': '稍右',
   'sharp left': '急左', 'sharp right': '急右', straight: '直行', uturn: '掉頭'};
@@ -717,6 +733,58 @@ function ensureRouteLayer() {
     paint: {'line-color': '#38bdf8', 'line-width': 7, 'line-opacity': 0.85}}, 'cams-dot');
 }
 
+/* ----- 紅綠燈：查詢與過濾 ----- */
+// 以路線範圍一次查詢 OSM 的 highway=traffic_signals；若新路線已在上次查詢範圍內就不重複查詢
+async function loadSignals(coords) {
+  let s = 90, w = 180, n = -90, e = -180;
+  for (const [lng, lat] of coords) {
+    if (lat < s) s = lat; if (lat > n) n = lat;
+    if (lng < w) w = lng; if (lng > e) e = lng;
+  }
+  const pad = 0.002;
+  s -= pad; w -= pad; n += pad; e += pad;
+  const b = NAV.sigBox;
+  if (b && s >= b[0] && w >= b[1] && n <= b[2] && e <= b[3]) return;
+  if (n - s > SIG_QUERY_MAX_SPAN || e - w > SIG_QUERY_MAX_SPAN) { NAV.allSigs = []; NAV.sigBox = null; return; }
+  const q = `[out:json][timeout:25];node["highway"="traffic_signals"](${s},${w},${n},${e});out;`;
+  try {
+    const r = await fetch('https://overpass-api.de/api/interpreter', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+      body: 'data=' + encodeURIComponent(q)
+    });
+    const j = await r.json();
+    NAV.allSigs = (j.elements || []).map(x => ({lat: x.lat, lng: x.lon}));
+    NAV.sigBox = [s, w, n, e];
+  } catch (err) {
+    NAV.allSigs = []; NAV.sigBox = null;   // 失敗時不影響導航，下次規劃再試
+  }
+}
+
+// 只保留路線 25 公尺內的紅綠燈，並記錄它在路線上的順序編號
+function buildRouteSignals() {
+  const list = [];
+  NAV.allSigs.forEach(sg => {
+    let minD = Infinity, idx = -1;
+    NAV.coords.forEach((c, i) => {
+      const d = calcDist(sg.lat, sg.lng, c[1], c[0]);
+      if (d < minD) { minD = d; idx = i; }
+    });
+    if (minD <= SIG_NEAR_ROUTE_M) list.push({lat: sg.lat, lng: sg.lng, idx});
+  });
+  NAV.sigs = list;
+  NAV.sigStage = {};
+  updateSigLayer();
+}
+
+function updateSigLayer() {
+  if (!mapReady) return;
+  map.getSource('sigs').setData({
+    type: 'FeatureCollection',
+    features: NAV.sigs.map(s => ({type: 'Feature', properties: {}, geometry: {type: 'Point', coordinates: [s.lng, s.lat]}}))
+  });
+}
+
 async function calcRoute(from) {
   const rt = await fetchRoute(from, NAV.dest);
   NAV.route = rt;
@@ -726,6 +794,11 @@ async function calcRoute(from) {
   NAV.zoomIn = false; NAV.zoomStep = -1;                      // 新路線重置路口放大狀態
   map.getSource('route').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: rt.geometry}]});
   $n('navInfo').textContent = `總距離 ${(rt.distance / 1000).toFixed(1)} km，預估 ${Math.round(rt.duration / 60)} 分鐘`;
+
+  // 紅綠燈查詢不阻塞路線顯示
+  if (localStorage.getItem('gps_sig_on') !== '0') {
+    loadSignals(NAV.coords).then(() => { if (NAV.route === rt) buildRouteSignals(); });
+  }
 }
 
 async function startNav(lat, lng, name) {
@@ -791,6 +864,39 @@ function exitTurnZoom() {
   }
 }
 
+/* ----- 紅綠燈：導航中的前方提醒 ----- */
+// 只提醒「前方」的號誌（路線順序尚未經過的），並在轉彎語音剛播過時暫緩，避免互相打斷
+function checkSignals(lat, lng, curIdx) {
+  const banner = $n ? $('sigBanner') : null;
+  if (!banner) return;
+  if (localStorage.getItem('gps_sig_on') === '0' || !NAV.sigs.length) { banner.classList.remove('show'); return; }
+
+  let best = null;
+  NAV.sigs.forEach((sg, i) => {
+    if (sg.idx < curIdx - 3) return;              // 已經過的號誌不再提醒
+    const d = calcDist(lat, lng, sg.lat, sg.lng);
+    if (d > SIG_SHOW_M) return;
+    if (!best || d < best.d) best = {i, d};
+  });
+  if (!best) { banner.classList.remove('show'); return; }
+
+  const dd = Math.max(10, Math.round(best.d / 10) * 10);
+  banner.textContent = `🚦 前方 ${dd} m 有紅綠燈，請注意號誌`;
+  banner.classList.add('show');
+
+  let stage = NAV.sigStage[best.i] || 0;
+  const before = stage;
+  while (stage < SIG_TIERS.length && best.d <= SIG_TIERS[stage]) stage++;
+  const recentNav = Date.now() - (lastSpoken.nav || 0) < 6000;
+  if (stage > before && !recentNav) {
+    NAV.sigStage[best.i] = stage;               // 只有真的播報才記錄，避免被轉彎語音吃掉
+    const msg = best.d >= 100
+      ? `前方約 ${dd} 公尺有紅綠燈，請注意號誌`
+      : `前方即將經過紅綠燈，請注意號誌`;
+    say('signal', {text: msg, gap: 2000});
+  }
+}
+
 function navTick() {
   if (!NAV.route || !lastPos) return;
   const now = Date.now(), {lat, lng} = lastPos;
@@ -802,12 +908,12 @@ function navTick() {
     return;
   }
 
-  // 偏離路線偵測：與路線上最近點的距離
-  let minD = Infinity;
-  for (const c of NAV.coords) {
+  // 偏離路線偵測：與路線上最近點的距離，同時記下最近點的編號（用於判斷紅綠燈是否在前方）
+  let minD = Infinity, curIdx = 0;
+  NAV.coords.forEach((c, i) => {
     const d = calcDist(lat, lng, c[1], c[0]);
-    if (d < minD) minD = d;
-  }
+    if (d < minD) { minD = d; curIdx = i; }
+  });
   NAV.offCount = minD > NAV_OFF_ROUTE_M ? NAV.offCount + 1 : 0;
   if (NAV.offCount >= 3 && now - NAV.lastRecalc > NAV_RECALC_MS) {
     NAV.lastRecalc = now;
@@ -849,6 +955,8 @@ function navTick() {
     say('nav', {text: instr, gap: 0});
   }
 
+  checkSignals(lat, lng, curIdx);
+
   let rem = nd;
   for (let i = NAV.stepIdx + 1; i < NAV.steps.length; i++) rem += NAV.steps[i].distance;
   const dText = nd < 1000 ? `${Math.max(10, Math.round(nd / 10) * 10)} 公尺` : `${(nd / 1000).toFixed(1)} 公里`;
@@ -869,6 +977,9 @@ function stopNav() {
   NAV.route = null; NAV.coords = null; NAV.steps = []; NAV.stepIdx = 0;
   NAV.announced = {}; NAV.offCount = 0;
   NAV.zoomIn = false; NAV.zoomStep = -1;   // 重置路口放大狀態
+  NAV.sigs = []; NAV.sigStage = {};        // 清除本路線的紅綠燈
+  updateSigLayer();
+  $('sigBanner').classList.remove('show');
   clearInterval(NAV.timer); NAV.timer = null;
   if (map.getSource('route')) map.getSource('route').setData({type: 'FeatureCollection', features: []});
   if (NAV.marker) NAV.marker.remove();
