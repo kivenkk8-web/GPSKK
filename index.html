@@ -29,6 +29,14 @@
  .search-box button{background:var(--primary);border:0;color:#fff;border-radius:99px;padding:0 16px;font-size:14px;font-weight:700}
  .results{margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;max-height:40vh;overflow-y:auto}
  .results.show{display:block}
+ .navcard{display:none;margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px}
+ .navcard.show{display:block}
+ .navcard .big{font-size:17px;font-weight:800}
+ .navcard .sub{font-size:12px;color:var(--sub);margin-top:3px}
+ .navcard .acts{display:flex;gap:8px;margin-top:8px}
+ .navcard button{padding:8px 14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;font-size:14px}
+ .navcard button.alt{background:#334155}
+ .navcard button.end{background:#dc2626}
  .results div{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border)}
  .results div:last-child{border-bottom:0}
  .results small{display:block;color:var(--sub);margin-top:2px}
@@ -103,6 +111,7 @@
         <button onclick="doSearch()">搜尋</button>
       </div>
       <div class="results" id="results"></div>
+      <div class="navcard" id="navCard"></div>
     </div>
     <div class="family-bar" id="familyBar"></div>
     <div id="map"></div>
@@ -197,6 +206,12 @@ map.on('load', () => {
   map.addLayer({id: 'nlsc-topo', type: 'raster', source: 'nlsc-topo', layout: {visibility: 'none'}});
   map.addLayer({id: 'hike', type: 'raster', source: 'hike', layout: {visibility: 'none'}, paint: {'raster-opacity': 0.9}});
 
+  map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  map.addLayer({
+    id: 'route-line', type: 'line', source: 'route',
+    layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#22d3ee', 'line-width': 9, 'line-opacity': 0.85}
+  });
   map.addSource('trails', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({
     id: 'trails-line', type: 'line', source: 'trails',
@@ -244,6 +259,145 @@ function gotoPlace(lat, lng, name) {
   el.querySelector('.lbl').textContent = '📍 ' + name;
   searchPin = new maplibregl.Marker({element: el}).setLngLat([lng, lat]).addTo(map);
   map.flyTo({center: [lng, lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1800});
+  showDestCard(name, lat, lng);
+}
+
+/* ===== 導航（路線：OSRM 公開伺服器，汽車路線） ===== */
+let dest = null, nav = null, navWatchId = null;
+
+function speak(t) {
+  if (localStorage.getItem('gps_voice_on') === '0' || !('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(t); u.lang = 'zh-TW';
+  speechSynthesis.speak(u);
+}
+function fmtDist(m) { return m >= 1000 ? (m / 1000).toFixed(1) + ' 公里' : Math.round(m / 10) * 10 + ' 公尺'; }
+function stepText(s) {
+  const m = s.maneuver, mod = m.modifier || '';
+  const dir = {'left': '左轉', 'right': '右轉', 'slight left': '稍微左轉', 'slight right': '稍微右轉',
+               'sharp left': '大幅左轉', 'sharp right': '大幅右轉', 'straight': '直行', 'uturn': '迴轉'}[mod] || '前進';
+  const road = s.name ? '，進入' + s.name : '';
+  switch (m.type) {
+    case 'depart': return '出發' + (s.name ? '，沿' + s.name + '前進' : '');
+    case 'arrive': return '抵達目的地';
+    case 'roundabout': case 'rotary': return '進入圓環' + (m.exit ? '，從第' + m.exit + '個出口離開' : '');
+    case 'new name': case 'continue': return '直行' + road;
+    default: return dir + road;
+  }
+}
+
+function showDestCard(name, lat, lng) {
+  dest = {name, lat, lng};
+  const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
+  const t = document.createElement('div'); t.className = 'big'; t.textContent = '📍 ' + name;
+  const acts = document.createElement('div'); acts.className = 'acts';
+  const b1 = document.createElement('button'); b1.textContent = '🧭 開始導航'; b1.onclick = startNav;
+  const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = 'Google 地圖';
+  b2.onclick = () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`, '_blank');
+  const b3 = document.createElement('button'); b3.className = 'alt'; b3.textContent = '✕';
+  b3.onclick = () => { c.className = 'navcard'; if (searchPin) { searchPin.remove(); searchPin = null; } dest = null; };
+  acts.append(b1, b2, b3); c.append(t, acts);
+}
+
+async function getOrigin() {
+  if (lastPos) return lastPos;
+  return new Promise((res, rej) => navigator.geolocation.getCurrentPosition(
+    p => res({lat: p.coords.latitude, lng: p.coords.longitude}), rej, {enableHighAccuracy: true, timeout: 15000}));
+}
+async function fetchRoute(o) {
+  const url = `https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
+  const j = await (await fetch(url)).json();
+  if (j.code !== 'Ok' || !j.routes.length) throw new Error('no route');
+  const r = j.routes[0];
+  return {coords: r.geometry.coordinates, steps: r.legs.flatMap(l => l.steps), dist: r.distance, dur: r.duration,
+          next: 1, f250: false, f60: false, last: 0, lastReroute: Date.now()};
+}
+function drawRoute() {
+  if (!mapReady) return;
+  map.getSource('route').setData(nav
+    ? {type: 'Feature', geometry: {type: 'LineString', coordinates: nav.coords}, properties: {}}
+    : {type: 'FeatureCollection', features: []});
+}
+
+async function startNav() {
+  unlockAudio();
+  if (!dest) return;
+  if (!navigator.geolocation) { alert('瀏覽器不支援 GPS'); return; }
+  const btn = $('navCard').querySelector('button'); btn.disabled = true; btn.textContent = '規劃路線中…';
+  try {
+    const o = await getOrigin();
+    nav = await fetchRoute(o);
+    drawRoute();
+    if (watchId === null && navWatchId === null) {
+      navWatchId = navigator.geolocation.watchPosition(
+        p => navUpdate(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.heading, p.coords.speed),
+        () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+    }
+    follow = true; $('btnFollow').classList.add('active');
+    map.easeTo({center: [o.lng, o.lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1200});
+    speak('開始導航，全程' + fmtDist(nav.dist));
+    renderNav(calcDist(o.lat, o.lng, nav.steps[1].maneuver.location[1], nav.steps[1].maneuver.location[0]));
+  } catch (e) {
+    alert('找不到路線，或位置／網路有問題，請稍後再試。');
+    showDestCard(dest.name, dest.lat, dest.lng);
+  }
+}
+
+function renderNav(d) {
+  const s = nav.steps[nav.next];
+  let rem = d; for (let i = nav.next; i < nav.steps.length; i++) rem += nav.steps[i].distance || 0;
+  const mins = Math.max(1, Math.round(rem * (nav.dur / nav.dist) / 60));
+  const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
+  const big = document.createElement('div'); big.className = 'big'; big.textContent = fmtDist(d) + ' 後 ' + stepText(s);
+  const sub = document.createElement('div'); sub.className = 'sub';
+  sub.textContent = `${dest.name}・剩餘 ${fmtDist(rem)}・約 ${mins} 分鐘`;
+  const acts = document.createElement('div'); acts.className = 'acts';
+  const e = document.createElement('button'); e.className = 'end'; e.textContent = '結束導航'; e.onclick = stopNav;
+  acts.append(e); c.append(big, sub, acts);
+}
+
+function stopNav() {
+  nav = null;
+  if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
+  drawRoute();
+  if (dest) showDestCard(dest.name, dest.lat, dest.lng); else $('navCard').className = 'navcard';
+}
+
+function navUpdate(lat, lng, acc, heading, speed) {
+  if (!nav) return;
+  const now = Date.now();
+  if (now - nav.last < 700) return;
+  nav.last = now;
+  if (watchId === null) {   // 沒在分享位置時，由導航自己更新地圖
+    lastPos = {lat, lng};
+    upsertMarker('我', [lng, lat], '我');
+    if (follow) {
+      const opt = {center: [lng, lat], duration: 1000};
+      if (heading != null && !isNaN(heading) && speed != null && speed * 3.6 > 5) opt.bearing = heading;
+      map.easeTo(opt);
+    }
+  }
+  let s = nav.steps[nav.next];
+  let d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
+  if (s.maneuver.type === 'arrive' && d < 30) {
+    speak('已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
+  }
+  if (d < 25 && nav.next < nav.steps.length - 1) {
+    nav.next++; nav.f250 = false; nav.f60 = false;
+    s = nav.steps[nav.next];
+    d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
+  }
+  if (!nav.f250 && d <= 250 && d > 60) { nav.f250 = true; speak('前方約' + (Math.round(d / 50) * 50) + '公尺，' + stepText(s)); }
+  if (!nav.f60 && d <= 60) { nav.f60 = true; speak(stepText(s)); }
+
+  // 偏離路線自動重新規劃
+  let min = Infinity;
+  for (const p of nav.coords) { const dd = calcDist(lat, lng, p[1], p[0]); if (dd < min) min = dd; }
+  if (min > 60 && acc < 60 && now - nav.lastReroute > 20000) {
+    nav.lastReroute = now;
+    fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speak('已偏離路線，重新規劃'); }).catch(() => {});
+  }
+  renderNav(d);
 }
 
 /* ===== 圖層切換 ===== */
@@ -455,6 +609,7 @@ async function onPos(pos) {
   $('mDist').textContent = (totalMeters / 1000).toFixed(2);
   $('mAcc').textContent = `±${Math.round(c.accuracy)}`;
   if (kmh > SPEED_LIMIT) say('speed', 60000);
+  if (nav) navUpdate(lat, lng, c.accuracy, c.heading, c.speed);
 
   const me = $('name').value.trim();
   upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`);
