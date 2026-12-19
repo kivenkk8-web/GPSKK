@@ -149,6 +149,7 @@
     <div class="search-box">
       <div class="sr">
         <input id="q" placeholder="搜尋地點（例：新明夜市）" onkeydown="if(event.key==='Enter')doSearch()">
+        <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
       </div>
       <div class="results" id="results"></div>
@@ -276,7 +277,31 @@ map.on('load', () => {
 
 /* ===== 地名搜尋（OpenStreetMap Nominatim） ===== */
 let searchPin = null;
-async function doSearch() {
+// 語音輸入目的地：說完自動搜尋並飛到第一筆結果，再按「開始導航」即可
+function voiceSearch() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) { alert('這個瀏覽器不支援語音輸入，請改用 Android Chrome 或 iPhone Safari。'); return; }
+  unlockAudio();
+  const r = new SR();
+  r.lang = 'zh-TW'; r.interimResults = false; r.maxAlternatives = 1;
+  const b = $('micBtn');
+  b.textContent = '🎙…'; b.style.background = '#dc2626';
+  const done = () => { b.textContent = '🎤'; b.style.background = '#334155'; };
+  r.onresult = e => {
+    const t = e.results[0][0].transcript.replace(/[。，,.！!？?]/g, '').trim();
+    $('q').value = t;
+    doSearch(true);
+  };
+  r.onerror = e => {
+    done();
+    if (e.error === 'not-allowed' || e.error === 'service-not-allowed') alert('請允許麥克風權限，並使用 https 網址開啟。');
+    else if (e.error !== 'no-speech' && e.error !== 'aborted') alert('語音辨識失敗：' + e.error);
+  };
+  r.onend = done;
+  try { r.start(); } catch (e) { done(); }
+}
+
+async function doSearch(auto) {
   const q = $('q').value.trim();
   if (!q) return;
   const box = $('results');
@@ -295,7 +320,11 @@ async function doSearch() {
       d.onclick = () => gotoPlace(+p.lat, +p.lon, p.name || parts[0]);
       box.appendChild(d);
     });
-    if (list.length === 1) gotoPlace(+list[0].lat, +list[0].lon, list[0].name || q);
+    if (list.length === 1 || auto) {
+      const p0 = list[0], nm0 = p0.name || (p0.display_name || '').split(',')[0].trim() || q;
+      gotoPlace(+p0.lat, +p0.lon, nm0);
+      if (auto) speak('找到' + nm0 + '，請按開始導航');
+    }
   } catch (e) {
     box.innerHTML = '<div>搜尋失敗，請檢查網路後再試</div>';
   }
