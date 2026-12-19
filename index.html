@@ -155,7 +155,7 @@ const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
 const colorOf = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return colors[h % colors.length]; };
 const toRad = d => d * Math.PI / 180;
-const MY_ICON_URL = 'dog.png';   // 改成你的大耳狗圖片網址，或同一目錄的檔名
+const MY_ICON_URL = 'https://us03-imgcdn.ymcart.com/74648/2024/05/15/8/d/8dd9a4cc69943696.jpg';   // 改成你的大耳狗圖片網址，或同一目錄的檔名
 
 let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, lastFix = null;
 let course = null, totalMeters = 0, overCount = 0;
