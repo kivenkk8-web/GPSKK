@@ -72,6 +72,17 @@
  .sw{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
  .sw input{width:auto}
  .file-btn{width:100%;padding:12px;font-size:14px;border:1px solid var(--border);border-radius:12px;background:var(--bg);color:var(--text);margin-bottom:6px}
+
+ @media (orientation: landscape) and (max-height: 520px) {
+   .topbar { padding: 6px 12px; }
+   .panel { padding: 8px 12px 10px; border-top-left-radius: 14px; border-top-right-radius: 14px; }
+   .metrics { margin-bottom: 6px; gap: 6px; }
+   .m-box { padding: 4px; }
+   .row { margin-bottom: 6px; }
+   .btn-main { padding: 10px; font-size: 14px; }
+   .status { display: none; }
+   .cam-banner { top: 88px; padding: 5px 10px; font-size: 12px; }
+ }
 </style>
 </head>
 <body>
@@ -303,7 +314,7 @@ if ('speechSynthesis' in window) { pickVoice(); speechSynthesis.onvoiceschanged 
 
 function speak(text) {
   if (!text || !('speechSynthesis' in window)) return;
-  speechSynthesis.cancel();                       // 新的提醒優先，避免排隊延遲
+  speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'zh-TW'; u.rate = 1.05;
   if (zhVoice) u.voice = zhVoice;
@@ -312,7 +323,7 @@ function speak(text) {
 
 const player = new Audio();
 let audioUnlocked = false;
-function unlockAudio() {   // iOS/Chrome 需在使用者點擊時解鎖
+function unlockAudio() {
   if (audioUnlocked) return;
   audioUnlocked = true;
   player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';
@@ -409,7 +420,6 @@ function bearingTo(lat1, lng1, lat2, lng2) {
 }
 function angDiff(a, b) { const d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
 
-// GPS 速度優先；沒有時用前後座標距離推算，距離小於精度視為靜止
 function getSpeedKmh(c, now) {
   let mps = c.speed;
   if (mps == null || isNaN(mps) || mps < 0) {
@@ -443,7 +453,7 @@ function checkCameras(lat, lng, kmh) {
   camStage[best.i] = stage;
 
   const dd = Math.max(10, Math.round(best.d / 10) * 10);
-  banner.textContent = `📷 前方 ${dd} m 測速照相　限速 ${best.cam.limit}`;
+  banner.textContent = `📷 前方 ${dd} m 測速照相 限速 ${best.cam.limit}`;
   banner.classList.add('show');
 
   if (stage > before && localStorage.getItem('gps_cam_on') !== '0') {
@@ -469,7 +479,7 @@ async function keepAwake() {
   try { if ('wakeLock' in navigator) wakeLock = await navigator.wakeLock.request('screen'); } catch (e) {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'visible' && watchId !== null) keepAwake();   // 切換 App 後重新取得喚醒鎖
+  if (document.visibilityState === 'visible' && watchId !== null) keepAwake();
 });
 
 function toggle() { watchId === null ? start() : stop(); }
@@ -541,10 +551,10 @@ async function onPos(pos) {
   const me = $('name').value.trim();
   upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`, true);
 
-  if (follow && !NAV.zoomIn) {          // 路口放大期間不跟隨，避免視角被拉回
+  if (follow && !NAV.zoomIn) {
     const opt = {center: [lng, lat], duration: 1000};
     if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
-    if (course != null && kmh > 5) opt.bearing = course;   // 行進方向朝上
+    if (course != null && kmh > 5) opt.bearing = course;
     map.easeTo(opt);
   }
 
@@ -607,7 +617,7 @@ async function syncFamily() {
 
       if (!isMe) upsertMarker(name, [info.lng, info.lat], `${name} ${info.time}`);
 
-      const pts = (trailList[idx] || []).map(p => [p[1], p[0]]);   // [lng,lat]
+      const pts = (trailList[idx] || []).map(p => [p[1], p[0]]);
       if (pts.length > 1) trailFeatures.push({type: 'Feature', properties: {color: col}, geometry: {type: 'LineString', coordinates: pts}});
 
       const chip = document.createElement('div');
@@ -642,15 +652,15 @@ function exportCSV() {
 }
 
 /* ================= 導航模組 ================= */
-const NAV_OFF_ROUTE_M = 60;      // 偏離路線判斷距離 (m)
-const NAV_RECALC_MS = 15000;     // 重新規劃的最短間隔 (ms)
-const NAV_ZOOM_ENTER_M = 150;    // 距離轉彎點多少公尺時放大（高速公路可調到約 300）
-const NAV_ZOOM_EXIT_M = 250;     // 離開路口後超過多少公尺恢復跟隨
-const NAV_ZOOM_MAX = 18.5;       // 路口放大的最大縮放級別
-const SIG_QUERY_MAX_SPAN = 0.25; // 路線範圍超過此經緯度跨度（約 28 km）就不查詢紅綠燈
-const SIG_NEAR_ROUTE_M = 25;     // 紅綠燈距離路線多少公尺內才視為本路線的號誌
-const SIG_TIERS = [300, 100];    // 紅綠燈分段提醒距離 (m)
-const SIG_SHOW_M = 320;          // 前方多少公尺內顯示紅綠燈提示
+const NAV_OFF_ROUTE_M = 60;
+const NAV_RECALC_MS = 15000;
+const NAV_ZOOM_ENTER_M = 150;
+const NAV_ZOOM_EXIT_M = 250;
+const NAV_ZOOM_MAX = 18.5;
+const SIG_QUERY_MAX_SPAN = 0.25;
+const SIG_NEAR_ROUTE_M = 25;
+const SIG_TIERS = [300, 100];
+const SIG_SHOW_M = 320;
 const NAV = {route: null, coords: null, steps: [], stepIdx: 0, dest: null,
   marker: null, timer: null, announced: {}, offCount: 0, lastRecalc: 0, busy: false,
   zoomIn: false, zoomStep: -1,
@@ -658,6 +668,12 @@ const NAV = {route: null, coords: null, steps: [], stepIdx: 0, dest: null,
 const $n = id => document.getElementById(id);
 const NAV_MOD = {left: '左', right: '右', 'slight left': '稍左', 'slight right': '稍右',
   'sharp left': '急左', 'sharp right': '急右', straight: '直行', uturn: '掉頭'};
+
+function syncHudPosition() {
+  const barH = $('familyBar')?.offsetHeight || 38;
+  const hudEl = $n('navHud');
+  if (hudEl) hudEl.style.top = `${barH + 14}px`;
+}
 
 function injectNavUI() {
   const sb = document.querySelector('.side-btns');
@@ -668,8 +684,9 @@ function injectNavUI() {
 
   const hud = document.createElement('div');
   hud.id = 'navHud';
-  hud.style.cssText = 'position:absolute;top:50px;left:10px;right:10px;z-index:6;background:#1e3a8a;border:1px solid #3b82f6;border-radius:12px;padding:10px 12px;font-size:15px;font-weight:700;display:none;text-align:center';
+  hud.style.cssText = 'position:absolute;top:54px;left:10px;right:10px;z-index:6;background:#1e3a8a;border:1px solid #3b82f6;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;display:none;text-align:center';
   document.querySelector('.map-wrap').appendChild(hud);
+  syncHudPosition();
 
   const m = document.createElement('div');
   m.className = 'modal'; m.id = 'navModal';
@@ -733,8 +750,6 @@ function ensureRouteLayer() {
     paint: {'line-color': '#38bdf8', 'line-width': 7, 'line-opacity': 0.85}}, 'cams-dot');
 }
 
-/* ----- 紅綠燈：查詢與過濾 ----- */
-// 以路線範圍一次查詢 OSM 的 highway=traffic_signals；若新路線已在上次查詢範圍內就不重複查詢
 async function loadSignals(coords) {
   let s = 90, w = 180, n = -90, e = -180;
   for (const [lng, lat] of coords) {
@@ -757,11 +772,10 @@ async function loadSignals(coords) {
     NAV.allSigs = (j.elements || []).map(x => ({lat: x.lat, lng: x.lon}));
     NAV.sigBox = [s, w, n, e];
   } catch (err) {
-    NAV.allSigs = []; NAV.sigBox = null;   // 失敗時不影響導航，下次規劃再試
+    NAV.allSigs = []; NAV.sigBox = null;
   }
 }
 
-// 只保留路線 25 公尺內的紅綠燈，並記錄它在路線上的順序編號
 function buildRouteSignals() {
   const list = [];
   NAV.allSigs.forEach(sg => {
@@ -788,14 +802,13 @@ function updateSigLayer() {
 async function calcRoute(from) {
   const rt = await fetchRoute(from, NAV.dest);
   NAV.route = rt;
-  NAV.coords = rt.geometry.coordinates;                       // [lng,lat]
+  NAV.coords = rt.geometry.coordinates;
   NAV.steps = rt.legs[0].steps.filter(s => s.maneuver);
   NAV.stepIdx = 0; NAV.announced = {}; NAV.offCount = 0; NAV.lastRecalc = Date.now();
-  NAV.zoomIn = false; NAV.zoomStep = -1;                      // 新路線重置路口放大狀態
+  NAV.zoomIn = false; NAV.zoomStep = -1;
   map.getSource('route').setData({type: 'FeatureCollection', features: [{type: 'Feature', properties: {}, geometry: rt.geometry}]});
   $n('navInfo').textContent = `總距離 ${(rt.distance / 1000).toFixed(1)} km，預估 ${Math.round(rt.duration / 60)} 分鐘`;
 
-  // 紅綠燈查詢不阻塞路線顯示
   if (localStorage.getItem('gps_sig_on') !== '0') {
     loadSignals(NAV.coords).then(() => { if (NAV.route === rt) buildRouteSignals(); });
   }
@@ -816,6 +829,7 @@ async function startNav(lat, lng, name) {
   try { await calcRoute({lat: lastPos.lat, lng: lastPos.lng}); }
   catch (e) { $n('navInfo').textContent = '無法規劃路線，請稍後再試或換個目的地'; return; }
   $n('navStop').style.display = 'block';
+  syncHudPosition();
   $n('navHud').style.display = 'block';
   follow = true; $('btnFollow').classList.add('active');
   closeNav();
@@ -838,11 +852,12 @@ function instrText(s) {
   return mod ? `${mod}轉${onRoad}` : '依指示行駛';
 }
 
-// 路口放大：同時框住目前位置與路口，並保持目前方向與俯仰
 function enterTurnZoom(nm) {
   NAV.zoomIn = true;
+  const wrapH = document.querySelector('.map-wrap')?.clientHeight || 500;
+  const topPad = Math.min(200, Math.max(70, Math.round(wrapH * 0.28)));
   map.fitBounds([[lastPos.lng, lastPos.lat], [nm[0], nm[1]]], {
-    padding: {top: 200, bottom: 120, left: 60, right: 60},  // 避開頂部提示列與右側按鈕
+    padding: {top: topPad, bottom: 80, left: 48, right: 48},
     maxZoom: NAV_ZOOM_MAX,
     pitch: is3D ? 60 : 0,
     bearing: map.getBearing(),
@@ -850,7 +865,6 @@ function enterTurnZoom(nm) {
   });
 }
 
-// 離開路口：恢復一般跟隨視角（縮放回 17，並依行進方向旋轉）
 function exitTurnZoom() {
   NAV.zoomIn = false;
   if (follow && lastPos) {
@@ -864,8 +878,6 @@ function exitTurnZoom() {
   }
 }
 
-/* ----- 紅綠燈：導航中的前方提醒 ----- */
-// 只提醒「前方」的號誌（路線順序尚未經過的），並在轉彎語音剛播過時暫緩，避免互相打斷
 function checkSignals(lat, lng, curIdx) {
   const banner = $n ? $('sigBanner') : null;
   if (!banner) return;
@@ -873,7 +885,7 @@ function checkSignals(lat, lng, curIdx) {
 
   let best = null;
   NAV.sigs.forEach((sg, i) => {
-    if (sg.idx < curIdx - 3) return;              // 已經過的號誌不再提醒
+    if (sg.idx < curIdx - 3) return;
     const d = calcDist(lat, lng, sg.lat, sg.lng);
     if (d > SIG_SHOW_M) return;
     if (!best || d < best.d) best = {i, d};
@@ -889,7 +901,7 @@ function checkSignals(lat, lng, curIdx) {
   while (stage < SIG_TIERS.length && best.d <= SIG_TIERS[stage]) stage++;
   const recentNav = Date.now() - (lastSpoken.nav || 0) < 6000;
   if (stage > before && !recentNav) {
-    NAV.sigStage[best.i] = stage;               // 只有真的播報才記錄，避免被轉彎語音吃掉
+    NAV.sigStage[best.i] = stage;
     const msg = best.d >= 100
       ? `前方約 ${dd} 公尺有紅綠燈，請注意號誌`
       : `前方即將經過紅綠燈，請注意號誌`;
@@ -908,7 +920,6 @@ function navTick() {
     return;
   }
 
-  // 偏離路線偵測：與路線上最近點的距離，同時記下最近點的編號（用於判斷紅綠燈是否在前方）
   let minD = Infinity, curIdx = 0;
   NAV.coords.forEach((c, i) => {
     const d = calcDist(lat, lng, c[1], c[0]);
@@ -921,13 +932,12 @@ function navTick() {
     return;
   }
 
-  // 推進到下一個轉彎點
   while (NAV.stepIdx < NAV.steps.length - 1) {
     const m = NAV.steps[NAV.stepIdx].maneuver.location;
     if (calcDist(lat, lng, m[1], m[0]) < 25) {
       NAV.stepIdx++;
       NAV.announced = {};
-      if (NAV.zoomIn) exitTurnZoom();   // 切換到下一個轉彎前先恢復視角
+      if (NAV.zoomIn) exitTurnZoom();
     }
     else break;
   }
@@ -938,7 +948,6 @@ function navTick() {
   const instr = instrText(next);
   const isTurn = NAV.stepIdx < NAV.steps.length - 1;
 
-  // 接近路口：自動放大（每個路口只觸發一次）；離開路口：恢復跟隨
   if (follow && isTurn && nd <= NAV_ZOOM_ENTER_M && NAV.zoomStep !== NAV.stepIdx) {
     NAV.zoomStep = NAV.stepIdx;
     enterTurnZoom(nm);
@@ -960,7 +969,8 @@ function navTick() {
   let rem = nd;
   for (let i = NAV.stepIdx + 1; i < NAV.steps.length; i++) rem += NAV.steps[i].distance;
   const dText = nd < 1000 ? `${Math.max(10, Math.round(nd / 10) * 10)} 公尺` : `${(nd / 1000).toFixed(1)} 公里`;
-  $n('navHud').textContent = `${dText}後 ${instr}　｜　剩餘 ${(rem / 1000).toFixed(1)} km`;
+  syncHudPosition();
+  $n('navHud').textContent = `${dText}後 ${instr} ｜ 剩餘 ${(rem / 1000).toFixed(1)} km`;
 }
 
 async function recalcRoute() {
@@ -976,8 +986,8 @@ async function recalcRoute() {
 function stopNav() {
   NAV.route = null; NAV.coords = null; NAV.steps = []; NAV.stepIdx = 0;
   NAV.announced = {}; NAV.offCount = 0;
-  NAV.zoomIn = false; NAV.zoomStep = -1;   // 重置路口放大狀態
-  NAV.sigs = []; NAV.sigStage = {};        // 清除本路線的紅綠燈
+  NAV.zoomIn = false; NAV.zoomStep = -1;
+  NAV.sigs = []; NAV.sigStage = {};
   updateSigLayer();
   $('sigBanner').classList.remove('show');
   clearInterval(NAV.timer); NAV.timer = null;
@@ -988,6 +998,15 @@ function stopNav() {
   $n('navInfo').textContent = '';
 }
 
+function handleViewportChange() {
+  setTimeout(() => {
+    map.resize();
+    syncHudPosition();
+  }, 150);
+}
+window.addEventListener('resize', handleViewportChange);
+window.addEventListener('orientationchange', handleViewportChange);
+
 injectNavUI();
 
 updateCamCount();
@@ -996,4 +1015,4 @@ setInterval(syncFamily, 5000);
 </script>
 </body>
 </html>
-
+```[cite: 1]
