@@ -92,6 +92,16 @@
  .sw{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
  .sw input{width:auto}
 
+ .night #map canvas.maplibregl-canvas{filter:brightness(.62) contrast(1.15) saturate(.85)}
+ .hud{position:absolute;left:14px;bottom:14px;z-index:5;display:none;flex-direction:column;align-items:center;justify-content:center;min-width:78px;padding:8px 10px;border-radius:16px;background:rgba(15,23,42,.9);border:2px solid var(--border);box-shadow:0 4px 12px rgba(0,0,0,.5)}
+ .hud b{font-size:30px;line-height:1;font-weight:800}
+ .hud small{font-size:11px;color:var(--sub)}
+ .hud.over{border-color:#ef4444;background:rgba(127,29,29,.92)}
+ .hudroad{margin-top:4px;font-size:11px;max-width:120px;text-align:center;color:#cbd5e1}
+ .cambar{position:absolute;left:108px;right:70px;bottom:14px;z-index:6;display:none;background:#b91c1c;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+ .cambar.show{display:block}
+ .cambar.over{animation:pulse .6s infinite}
+
  /* ===== 矮螢幕／分割畫面／迷你模式：面板縮成一列，地圖優先 ===== */
  .app{height:100vh;height:100dvh}
  .map-wrap{min-height:120px}
@@ -119,6 +129,8 @@
    .navcard .acts{margin-top:4px}
    .round-btn{width:38px;height:38px;font-size:14px}
    .side-btns{gap:6px;bottom:8px}
+   .hud{transform:scale(.8);transform-origin:left bottom;left:8px;bottom:8px}
+   .cambar{left:92px;bottom:8px;padding:5px 8px;font-size:13px}
  }
 </style>
 </head>
@@ -127,7 +139,7 @@
   <div class="topbar">
     <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位</div>
     <div style="display:flex;gap:6px">
-      <button class="btn-sm" onclick="openVoice()">🎙 語音</button>
+      <button class="btn-sm" onclick="openVoice()">🎙 語音／測速</button>
       <button class="btn-sm" onclick="exportCSV()">匯出CSV</button>
       <button class="btn-sm" onclick="clearCloud()">清除軌跡</button>
     </div>
@@ -151,7 +163,10 @@
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
     </div>
+    <div class="hud" id="hud"><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div></div>
+    <div class="cambar" id="camBar"></div>
     <div class="side-btns">
+      <button class="round-btn" id="btnNight" onclick="toggleNight()">🌙</button>
       <button class="round-btn" id="btnLayer" onclick="$('layerPop').classList.toggle('show')">🗺</button>
       <button class="round-btn" id="btn3d" onclick="toggle3D()">3D</button>
       <button class="round-btn" id="btnFollow" onclick="toggleFollow()">🎯</button>
@@ -188,6 +203,8 @@
     <div class="sw"><span>啟用語音提示</span><input type="checkbox" id="voiceOn" onchange="localStorage.setItem('gps_voice_on',this.checked?'1':'0')"></div>
     <div class="sw"><span>沒錄音時用系統語音代替</span><input type="checkbox" id="ttsOn" onchange="localStorage.setItem('gps_tts_on',this.checked?'1':'0')"></div>
     <div id="slots"></div>
+    <div class="hint" style="margin:14px 0 6px"><b>📷 測速照相資料</b>：到 data.gov.tw 搜尋「測速執法設置點」，下載 CSV 後在這裡匯入。資料只存在這支手機。行駛中接近前方測速點時會提醒並顯示速限。</div>
+    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 0">尚未匯入</div></div>
     <button class="btn-main" style="padding:12px" onclick="closeVoice()">完成</button>
   </div>
 </div>
@@ -237,9 +254,14 @@ map.on('load', () => {
 
   map.addSource('route', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({
+    id: 'route-casing', type: 'line', source: 'route',
+    layout: {'line-cap': 'round', 'line-join': 'round'},
+    paint: {'line-color': '#0f172a', 'line-width': 15, 'line-opacity': 0.9}
+  });
+  map.addLayer({
     id: 'route-line', type: 'line', source: 'route',
     layout: {'line-cap': 'round', 'line-join': 'round'},
-    paint: {'line-color': '#22d3ee', 'line-width': 9, 'line-opacity': 0.85}
+    paint: {'line-color': '#22d3ee', 'line-width': 10, 'line-opacity': 0.95}
   });
   map.addSource('trails', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   map.addLayer({
@@ -429,6 +451,7 @@ function renderNav(d) {
 function stopNav() {
   nav = null;
   speechSynthesis && speechSynthesis.cancel(); player.pause();
+  if (watchId === null) { hideHud(); $('camBar').classList.remove('show'); }
   if (watchId === null && wakeLock) { wakeLock.release(); wakeLock = null; }
   if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
   drawRoute();
@@ -443,9 +466,13 @@ function navUpdate(lat, lng, acc, heading, speed) {
   if (watchId === null) {   // 沒在分享位置時，由導航自己更新地圖
     lastPos = {lat, lng};
     upsertMarker('我', [lng, lat], '我');
+    const kmh = speed != null ? speed * 3.6 : 0;
+    camCheck(lat, lng, heading, kmh);
+    updateHud(kmh);
     if (follow) {
       const opt = {center: [lng, lat], duration: 1000};
       if (heading != null && !isNaN(heading) && speed != null && speed * 3.6 > 5) opt.bearing = heading;
+      opt.zoom = navZoom(kmh);
       map.easeTo(opt);
     }
   }
@@ -530,6 +557,7 @@ const SLOTS = [
   {key: 'online',  name: '有家人上線',     sug: '建議說：「有人上線囉！」',        tts: '有家人上線了'},
   {key: 'offline', name: '有家人離線',     sug: '建議說：「有人離線了喔」',        tts: '有家人離線了'},
   {key: 'speed',   name: `超速提醒（>${SPEED_LIMIT} km/h）`, sug: '建議說：「開慢一點，注意安全喔！」', tts: '請開慢一點，注意安全'},
+  {key: 'cam',     name: '前方測速照相',   sug: '請說：「前方有測速照相，請注意速限」', tts: '前方有測速照相'},
   {key: 'n_start',   name: '開始導航',     sug: '請說：「開始導航」',       tts: '開始導航'},
   {key: 'n_ahead',   name: '前方',         sug: '請說：「前方」',           tts: '前方'},
   {key: 'n_d500',    name: '五百公尺',     sug: '請說：「五百公尺」',       tts: '五百公尺'},
@@ -687,6 +715,7 @@ function stop() {
   $('btn').textContent = '▶ 開始分享我的位置';
   $('btn').className = 'btn-main';
   $('status').textContent = '已停止分享位置';
+  if (!nav) { hideHud(); $('camBar').classList.remove('show'); }
   say('stop');
 }
 
@@ -705,6 +734,8 @@ async function onPos(pos) {
   $('mAcc').textContent = `±${Math.round(c.accuracy)}`;
   if (kmh > SPEED_LIMIT) say('speed', 60000);
   if (nav) navUpdate(lat, lng, c.accuracy, c.heading, c.speed);
+  camCheck(lat, lng, c.heading, kmh);
+  updateHud(kmh);
 
   const me = $('name').value.trim();
   upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`);
@@ -713,6 +744,7 @@ async function onPos(pos) {
     const opt = {center: [lng, lat], duration: 1000};
     if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
     if (c.heading != null && !isNaN(c.heading) && kmh > 5) opt.bearing = c.heading;  // 行進方向朝上
+    if (nav) opt.zoom = navZoom(kmh);   // 導航時依車速自動縮放
     map.easeTo(opt);
   }
 
@@ -812,6 +844,112 @@ function exportCSV() {
 
 syncFamily();
 setInterval(syncFamily, 5000);
+
+/* ===== 夜間模式（降低地圖亮度，18:00–06:00 預設開啟） ===== */
+(function () {
+  let n = localStorage.getItem('gps_night');
+  if (n === null) { const h = new Date().getHours(); n = (h >= 18 || h < 6) ? '1' : '0'; }
+  document.body.classList.toggle('night', n === '1');
+})();
+function toggleNight() {
+  const on = document.body.classList.toggle('night');
+  localStorage.setItem('gps_night', on ? '1' : '0');
+}
+
+/* ===== 速度儀表（HUD） ===== */
+let hudLimit = null;
+function updateHud(kmh) {
+  const h = $('hud'); h.style.display = 'flex';
+  $('hudSpd').textContent = Math.round(kmh);
+  h.classList.toggle('over', hudLimit != null && kmh > hudLimit + 3);
+  const st = nav && nav.steps[Math.max(0, nav.next - 1)];
+  $('hudRoad').textContent = (st && st.name) || '';
+}
+function hideHud() { $('hud').style.display = 'none'; }
+function navZoom(kmh) { return kmh > 80 ? 15.6 : kmh > 50 ? 16.3 : kmh > 20 ? 16.9 : 17.4; }
+
+/* ===== 測速照相提醒（資料：警政署「測速執法設置點」CSV，由使用者匯入） ===== */
+let cams = [], camLast = 0, camPrev = null;
+const camSeen = {};
+function bearingTo(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180, y = Math.sin((lon2 - lon1) * r) * Math.cos(lat2 * r);
+  const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+function camCheck(lat, lng, heading, kmh) {
+  const now = Date.now();
+  if (now - camLast < 1000) return;
+  camLast = now;
+  let hd = (heading != null && !isNaN(heading)) ? heading : null;
+  if (hd == null && camPrev && calcDist(camPrev.lat, camPrev.lng, lat, lng) > 5) hd = bearingTo(camPrev.lat, camPrev.lng, lat, lng);
+  camPrev = {lat, lng};
+  const bar = $('camBar');
+  hudLimit = null;
+  if (!cams.length || hd == null || kmh < 15) { bar.classList.remove('show'); return; }
+  let best = null;
+  for (let i = 0; i < cams.length; i++) {
+    const c = cams[i];
+    if (Math.abs(c.lat - lat) > 0.012 || Math.abs(c.lng - lng) > 0.014) continue;
+    const d = calcDist(lat, lng, c.lat, c.lng);
+    if (d > 900) continue;
+    const diff = Math.abs(((bearingTo(lat, lng, c.lat, c.lng) - hd + 540) % 360) - 180);
+    if (diff > 35) continue;                       // 只看車頭前方
+    if (!best || d < best.d) best = {c, d, i};
+  }
+  if (!best) { bar.classList.remove('show'); return; }
+  const lim = best.c.limit;
+  hudLimit = lim || null;
+  const over = lim && kmh > lim + 3;
+  bar.textContent = `📷 前方 ${Math.round(best.d / 10) * 10} 公尺 測速照相${lim ? '・限速 ' + lim : ''}`;
+  bar.classList.add('show'); bar.classList.toggle('over', !!over);
+  if (best.d <= 700 && (!camSeen[best.i] || now - camSeen[best.i] > 300000)) {
+    camSeen[best.i] = now;
+    speakNav(['cam'], '前方有測速照相' + (lim ? '，速限' + lim : ''));
+  }
+}
+function parseCSV(t) {
+  const rows = []; let row = [], cur = '', q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ',') { row.push(cur); cur = ''; }
+    else if (ch === '\n') { row.push(cur); rows.push(row); row = []; cur = ''; }
+    else if (ch !== '\r') cur += ch;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+async function importCams(input) {
+  const f = input.files[0]; if (!f) return;
+  try {
+    const buf = await f.arrayBuffer();
+    let t = new TextDecoder('utf-8').decode(buf);
+    if (t.includes('\uFFFD')) t = new TextDecoder('big5').decode(buf);
+    t = t.replace(/^\uFEFF/, '');
+    const rows = parseCSV(t);
+    const head = rows[0].map(s => s.trim());
+    const find = re => head.findIndex(h => re.test(h));
+    const iLon = find(/longitude|經度|^lon|^lng/i), iLat = find(/latitude|緯度|^lat/i);
+    const iLim = find(/limit|速限|限速/i), iAdr = find(/address|設置地點|地址|地點/i);
+    if (iLon < 0 || iLat < 0) throw new Error('找不到經緯度欄位');
+    const out = [];
+    for (const r of rows.slice(1)) {
+      let lat = parseFloat(r[iLat]), lng = parseFloat(r[iLon]);
+      if (lat > 100 && lng < 100) [lat, lng] = [lng, lat];
+      if (!(lat > 20 && lat < 27 && lng > 117 && lng < 123)) continue;
+      const lim = iLim >= 0 ? parseInt(r[iLim]) : NaN;
+      out.push({lat, lng, limit: lim > 0 && lim < 130 ? lim : null, addr: iAdr >= 0 ? (r[iAdr] || '').trim() : ''});
+    }
+    if (!out.length) throw new Error('沒有有效的座標資料');
+    await DB.set('cams', out); cams = out; updateCamStatus();
+    alert('已匯入 ' + out.length + ' 個測速點');
+  } catch (e) { alert('匯入失敗：' + e.message); }
+  input.value = '';
+}
+async function clearCams() { await DB.del('cams'); cams = []; updateCamStatus(); }
+function updateCamStatus() { $('camStatus').textContent = cams.length ? '已匯入 ' + cams.length + ' 個測速點' : '尚未匯入'; }
+DB.get('cams').then(a => { if (Array.isArray(a)) cams = a; updateCamStatus(); });
 
 /* ===== 迷你模式：面板收合，地圖放大 ===== */
 function togglePanel() {
