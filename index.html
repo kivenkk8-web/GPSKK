@@ -106,6 +106,8 @@
  .hudeta:empty{display:none}
  .cambar{position:absolute;left:108px;right:70px;bottom:14px;z-index:6;display:none;background:#b91c1c;color:#fff;border-radius:12px;padding:8px 12px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
  .cambar.show{display:block}
+ .exitbar{position:absolute;left:108px;right:70px;bottom:62px;z-index:6;display:none;background:#166534;color:#fff;border:2px solid #fff;border-radius:10px;padding:7px 10px;font-size:14px;font-weight:700;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}
+ .exitbar.show{display:block}
  .cambar.over{animation:pulse .6s infinite}
 
  /* ===== 矮螢幕／分割畫面／迷你模式：面板縮成一列，地圖優先 ===== */
@@ -137,6 +139,7 @@
    .side-btns{gap:6px;bottom:8px}
    .hud{transform:scale(.8);transform-origin:left bottom;left:8px;bottom:8px}
    .cambar{left:92px;bottom:8px;padding:5px 8px;font-size:13px}
+   .exitbar{left:92px;bottom:50px;padding:5px 8px;font-size:13px}
  }
 
  /* ===== 手機橫式：地圖在左、操作欄在右，地圖佔滿高度 ===== */
@@ -185,6 +188,7 @@
     </div>
     <div class="hud" id="hud"><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="cambar" id="camBar"></div>
+    <div class="exitbar" id="exitBar"></div>
     <div class="side-btns">
       <button class="round-btn" id="btnFull" onclick="toggleFull()">⛶</button>
       <button class="round-btn" id="btnNight" onclick="toggleNight()">🌙</button>
@@ -946,7 +950,7 @@ function updateHud(kmh) {
   const st = nav && nav.steps[Math.max(0, nav.next - 1)];
   $('hudRoad').textContent = (st && st.name) || '';
 }
-function hideHud() { $('hud').style.display = 'none'; }
+function hideHud() { $('hud').style.display = 'none'; $('exitBar').classList.remove('show'); }
 function navZoom(kmh) { return kmh > 80 ? 15.6 : kmh > 50 ? 16.3 : kmh > 20 ? 16.9 : 17.4; }
 
 /* ===== 測速照相提醒（資料：警政署「測速執法設置點」CSV，由使用者匯入） ===== */
@@ -964,6 +968,7 @@ function camCheck(lat, lng, heading, kmh) {
   let hd = (heading != null && !isNaN(heading)) ? heading : null;
   if (hd == null && camPrev && calcDist(camPrev.lat, camPrev.lng, lat, lng) > 5) hd = bearingTo(camPrev.lat, camPrev.lng, lat, lng);
   camPrev = {lat, lng};
+  juncCheck(lat, lng, hd, kmh);
   const bar = $('camBar');
   hudLimit = null;
   if (!cams.length || hd == null || kmh < 15) { bar.classList.remove('show'); return; }
