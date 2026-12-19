@@ -91,6 +91,35 @@
  .tag.ok{color:#22c55e}.tag.no{color:#f59e0b}
  .sw{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:14px}
  .sw input{width:auto}
+
+ /* ===== 矮螢幕／分割畫面／迷你模式：面板縮成一列，地圖優先 ===== */
+ .app{height:100vh;height:100dvh}
+ .map-wrap{min-height:120px}
+ .panel.mini{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+ .panel.mini .grab{width:100%;margin:-4px 0 0}
+ .panel.mini .metrics{width:96px;margin:0}
+ .panel.mini .btn-main{flex:1;margin:0}
+ @media (max-height:600px){
+   .topbar{padding:5px 10px}
+   .topbar .title{font-size:14px}
+   .btn-sm{padding:4px 8px;font-size:11px}
+   .panel{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 10px calc(6px + env(safe-area-inset-bottom));border-radius:14px 14px 0 0}
+   .panel .grab{display:none}
+   .panel .row,.panel .status,.panel .auto,.panel .m-box:nth-child(n+2){display:none}
+   .panel .metrics{width:96px;margin:0;display:block}
+   .panel .m-box{padding:3px}
+   .panel .m-val{font-size:16px}
+   .panel .btn-main{flex:1;margin:0;padding:10px;font-size:14px;border-radius:10px}
+   .family-bar{display:none}
+   .search-box{top:6px}
+   .search-box input{padding:6px 12px;font-size:13px}
+   .navcard{padding:6px 10px;margin-top:4px}
+   .navcard .sub{display:none}
+   .navcard .big{font-size:15px}
+   .navcard .acts{margin-top:4px}
+   .round-btn{width:38px;height:38px;font-size:14px}
+   .side-btns{gap:6px;bottom:8px}
+ }
 </style>
 </head>
 <body>
