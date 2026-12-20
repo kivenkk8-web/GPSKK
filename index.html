@@ -30,7 +30,7 @@
  .search-box .sr{display:flex;gap:6px}
  .search-box input{flex:1;background:rgba(15,23,42,.92);border-radius:99px;padding:9px 14px;font-size:14px}
  .search-box button{background:var(--primary);border:0;color:#fff;border-radius:99px;padding:0 16px;font-size:14px;font-weight:700}
- .results{margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;max-height:40vh;overflow-y:auto}
+ .results{margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;max-height:46vh;overflow-y:auto}
  .results.show{display:block}
  .navcard{display:none;margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px}
  .navcard.show{display:block}
@@ -40,9 +40,10 @@
  .navcard button{padding:8px 14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;font-size:14px}
  .navcard button.alt{background:#334155}
  .navcard button.end{background:#dc2626}
- .results div{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border)}
+ .results div{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border);cursor:pointer}
  .results div:last-child{border-bottom:0}
  .results small{display:block;color:var(--sub);margin-top:2px}
+ .results .ext-gmap{background:rgba(59,130,246,.15);color:#93c5fd;text-align:center;font-weight:700}
  .family-bar{position:absolute;top:58px;left:10px;right:10px;z-index:5;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
  .chip{background:rgba(15,23,42,.88);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#e2e8f0}
  .side-btns{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:10px}
@@ -53,6 +54,16 @@
  .layer-pop .hd{font-size:11px;color:var(--sub);margin:6px 0 4px}
  .layer-pop label{display:flex;align-items:center;gap:8px;padding:5px 0}
  .layer-pop input{width:auto}
+
+ /* 恢復導航懸浮按鈕 */
+ .recenter-btn{
+   position:absolute;left:14px;bottom:135px;z-index:9;
+   display:none;align-items:center;gap:6px;
+   background:#2563eb;color:#fff;border:2px solid #93c5fd;
+   padding:10px 16px;border-radius:99px;font-size:15px;font-weight:800;
+   box-shadow:0 6px 18px rgba(0,0,0,.6);animation:pulse 1.8s infinite;
+ }
+ .recenter-btn.show{display:flex}
 
  .pin{position:relative;width:20px;height:20px}
  .pin .dotp{width:20px;height:20px;border-radius:50%;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.6)}
@@ -77,7 +88,7 @@
  .btn-main{width:100%;padding:15px;font-size:16px;font-weight:700;border:0;border-radius:14px;color:#fff;background:#2563eb}
  .btn-main.stop{background:#dc2626}
  .status{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
- #btn,.auto{display:none!important}   /* 進入頁面即自動定位，不顯示開始／停止分享 */
+ #btn,.auto{display:none!important}
 
  /* 語音設定視窗 */
  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:none;align-items:flex-end;justify-content:center}
@@ -110,7 +121,6 @@
  .exitbar.show{display:block}
  .cambar.over{animation:pulse .6s infinite}
 
- /* ===== 矮螢幕／分割畫面／迷你模式：面板縮成一列，地圖優先 ===== */
  .app{height:100vh;height:100dvh}
  .map-wrap{min-height:120px}
  .panel.mini{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
@@ -140,9 +150,9 @@
    .hud{transform:scale(.8);transform-origin:left bottom;left:8px;bottom:8px}
    .cambar{left:92px;bottom:8px;padding:5px 8px;font-size:13px}
    .exitbar{left:92px;bottom:50px;padding:5px 8px;font-size:13px}
+   .recenter-btn{bottom:70px;left:10px;padding:8px 14px;font-size:13px}
  }
 
- /* ===== 手機橫式：地圖在左、操作欄在右，地圖佔滿高度 ===== */
  @media (orientation:landscape) and (max-height:600px){
    .app{display:grid;grid-template-columns:minmax(0,1fr) 150px;grid-template-rows:auto minmax(0,1fr)}
    .topbar{grid-column:1 / 3}
@@ -155,7 +165,7 @@
    .search-box{right:64px}
  }
 
- /* ===== 導航模式（仿導航王版面：左上轉彎、底部到達資訊、速限牌） ===== */
+ /* ===== 導航模式 ===== */
  .turn,.botrow{display:none}
  .turn{position:absolute;top:10px;left:10px;z-index:8;align-items:center;gap:12px;background:rgba(11,17,32,.95);border:1px solid var(--border);border-radius:16px;padding:8px 16px 8px 12px;max-width:56%;box-shadow:0 6px 18px rgba(0,0,0,.55)}
  .tarrow{width:52px;height:52px;flex:none}
@@ -194,6 +204,7 @@
    body.navmode .cambar{right:10px!important;bottom:170px!important}
    body.navmode .side-btns{bottom:130px}
    body.navmode .exitbar{top:90px}
+   body.navmode .recenter-btn{bottom:130px}
  }
 </style>
 </head>
@@ -211,7 +222,7 @@
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
-        <input id="q" placeholder="搜尋地點（例：新明夜市）" onkeydown="if(event.key==='Enter')doSearch()">
+        <input id="q" placeholder="搜尋地點、公司或貼上經緯度（例：群佳科技）" onkeydown="if(event.key==='Enter')doSearch()">
         <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
       </div>
@@ -230,6 +241,10 @@
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="cambar" id="camBar"></div>
     <div class="exitbar" id="exitBar"></div>
+
+    <!-- 拖曳/縮放地圖後顯示的「恢復導航」按鈕 -->
+    <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
+
     <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
     <div class="botrow" id="botRow">
       <div class="navbar">
@@ -302,7 +317,7 @@ const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
 const colorOf = n => { let h = 0; for (const ch of n) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return colors[h % colors.length]; };
 
-let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, totalMeters = 0;
+let watchId = null, wakeLock = null, lastSent = 0, lastPos = null, prevGpsPos = null, totalMeters = 0;
 let myRecords = [];
 let is3D = true, follow = true, firstFix = true;
 const markers = {};
@@ -314,16 +329,14 @@ $('name').value = localStorage.getItem('gps_name') || '';
 /* ================= 3D 地圖 ================= */
 const map = new maplibregl.Map({
   container: 'map',
-  style: 'https://tiles.openfreemap.org/styles/liberty',   // 含 3D 建築，免 API key
+  style: 'https://tiles.openfreemap.org/styles/liberty',
   center: [121, 23.7], zoom: 7, pitch: 45, bearing: 0,
   maxPitch: 75, attributionControl: {compact: true}
 });
 map.on('load', () => {
-  // 台灣國土測繪中心 1/25000 地形圖（含等高線、步道）
   map.addSource('nlsc-topo', {type: 'raster', tileSize: 256, maxzoom: 18,
     tiles: ['https://wmts.nlsc.gov.tw/wmts/B25000/default/GoogleMapsCompatible/{z}/{y}/{x}'],
     attribution: '© 內政部國土測繪中心'});
-  // 登山步道疊加層
   map.addSource('hike', {type: 'raster', tileSize: 256, maxzoom: 18,
     tiles: ['https://tile.waymarkedtrails.org/hiking/{z}/{x}/{y}.png'],
     attribution: '© Waymarked Trails / OSM'});
@@ -352,9 +365,8 @@ map.on('load', () => {
   applyLayers();
 });
 
-/* ===== 地名搜尋（OpenStreetMap Nominatim） ===== */
+/* ===== 強化版多引擎地名搜尋（Photon 模糊容錯 + Nominatim + 經緯度解析） ===== */
 let searchPin = null;
-// 語音輸入目的地：說完自動搜尋並飛到第一筆結果，再按「開始導航」即可
 function voiceSearch() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { alert('這個瀏覽器不支援語音輸入，請改用 Android Chrome 或 iPhone Safari。'); return; }
@@ -378,44 +390,132 @@ function voiceSearch() {
   try { r.start(); } catch (e) { done(); }
 }
 
-async function doSearch(auto) {
-  const q = $('q').value.trim();
-  if (!q) return;
-  const box = $('results');
-  box.innerHTML = '<div>搜尋中…</div>'; box.classList.add('show');
+// 台灣地址全形數字與「段/巷/弄/號」正規化，提升搜尋命中率
+function normalizeTwQuery(raw) {
+  let s = raw.replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0));
+  s = s.replace(/台/g, '臺');
+  return s.trim();
+}
+
+async function searchPhoton(q, biasLat, biasLng) {
   try {
-    const url = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=6&countrycodes=tw&accept-language=zh-TW&q=' + encodeURIComponent(q);
+    let url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8`;
+    if (biasLat && biasLng) url += `&lat=${biasLat}&lon=${biasLng}`;
+    const res = await (await fetch(url)).json();
+    return (res.features || [])
+      .filter(f => {
+        const [lon, lat] = f.geometry.coordinates;
+        return lat >= 21.5 && lat <= 26.5 && lon >= 118 && lon <= 122.5; // 限台灣範圍
+      })
+      .map(f => {
+        const p = f.properties || {};
+        const [lon, lat] = f.geometry.coordinates;
+        const name = p.name || [p.street, p.housenumber].filter(Boolean).join('') || p.district || q;
+        const addr = [p.county || p.city, p.district || p.locality, p.street, p.housenumber].filter(Boolean).join(' ');
+        return {name, addr: addr || '台灣', lat, lng: lon};
+      });
+  } catch (e) { return []; }
+}
+
+async function searchNominatim(q) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/search?format=jsonv2&limit=8&countrycodes=tw&addressdetails=1&accept-language=zh-TW&q=${encodeURIComponent(q)}`;
     const list = await (await fetch(url)).json();
-    if (!list.length) { box.innerHTML = '<div>找不到「' + q.replace(/</g, '') + '」，試試加上縣市或區名（例：桃園 新明夜市）</div>'; return; }
-    box.innerHTML = '';
-    list.forEach(p => {
+    return list.map(p => {
       const parts = (p.display_name || '').split(',').map(s => s.trim());
+      return {
+        name: p.name || parts[0],
+        addr: parts.slice(1, 5).join(' '),
+        lat: +p.lat,
+        lng: +p.lon
+      };
+    });
+  } catch (e) { return []; }
+}
+
+async function doSearch(auto) {
+  const raw = $('q').value.trim();
+  if (!raw) return;
+  const box = $('results');
+
+  // 1. 支援直接輸入或貼上 Google 地圖經緯度（例如：24.9654, 121.2245）
+  const coordMatch = raw.match(/(-?\d{1,3}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/);
+  if (coordMatch) {
+    let lat = parseFloat(coordMatch[1]), lng = parseFloat(coordMatch[2]);
+    if (lat > 100 && lng < 100) [lat, lng] = [lng, lat];
+    if (lat >= -90 && lat <= 90 && lng >= -180 && lng <= 180) {
+      box.classList.remove('show');
+      gotoPlace(lat, lng, `自訂座標 (${lat.toFixed(5)}, ${lng.toFixed(5)})`);
+      return;
+    }
+  }
+
+  box.innerHTML = '<div>🔍 正在多資料庫搜尋中…</div>';
+  box.classList.add('show');
+
+  const qNorm = normalizeTwQuery(raw);
+  const c = lastPos || {lat: map.getCenter().lat, lng: map.getCenter().lng};
+
+  // 2. 平行查詢 Photon（支援模糊與中文部分比對）與 Nominatim（支援完整門牌/公司名）
+  const queries = [
+    searchPhoton(raw, c.lat, c.lng),
+    searchNominatim(raw)
+  ];
+  if (qNorm !== raw) {
+    queries.push(searchPhoton(qNorm, c.lat, c.lng));
+    queries.push(searchNominatim(qNorm));
+  }
+
+  const resultsMatrix = await Promise.all(queries);
+  const merged = [];
+  for (const arr of resultsMatrix) {
+    for (const item of arr) {
+      // 距離 60 公尺內且同名視為重複，自動過濾
+      const dup = merged.some(m => m.name === item.name && calcDist(m.lat, m.lng, item.lat, item.lng) < 60);
+      if (!dup) merged.push(item);
+    }
+  }
+
+  box.innerHTML = '';
+  if (!merged.length) {
+    const empty = document.createElement('div');
+    empty.innerHTML = `找不到「<b>${raw.replace(/</g, '')}</b>」<small>提示：私人公司/工廠可加上「縣市或路名」（如：桃園 群佳科技），或點擊下方用 Google 地圖開啟</small>`;
+    box.appendChild(empty);
+  } else {
+    merged.slice(0, 8).forEach(p => {
       const d = document.createElement('div');
-      const t = document.createElement('b'); t.textContent = p.name || parts[0];
-      const s = document.createElement('small'); s.textContent = parts.slice(1, 5).join(' ');
+      const t = document.createElement('b'); t.textContent = p.name;
+      const s = document.createElement('small'); s.textContent = p.addr;
       d.append(t, s);
-      d.onclick = () => gotoPlace(+p.lat, +p.lon, p.name || parts[0]);
+      d.onclick = () => gotoPlace(p.lat, p.lng, p.name);
       box.appendChild(d);
     });
-    if (list.length === 1 || auto) {
-      const p0 = list[0], nm0 = p0.name || (p0.display_name || '').split(',')[0].trim() || q;
-      gotoPlace(+p0.lat, +p0.lon, nm0);
-      if (auto) speak('找到' + nm0 + '，請按開始導航');
-    }
-  } catch (e) {
-    box.innerHTML = '<div>搜尋失敗，請檢查網路後再試</div>';
+  }
+
+  // 永遠在最下方附上 Google 地圖外部搜尋備援（若中小型公司未收錄於開放圖資時可直接跳轉）
+  const gDiv = document.createElement('div');
+  gDiv.className = 'ext-gmap';
+  gDiv.textContent = `🗺 在 Google 地圖搜尋「${raw}」`;
+  gDiv.onclick = () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`, '_blank');
+  box.appendChild(gDiv);
+
+  if (merged.length && (merged.length === 1 || auto)) {
+    const p0 = merged[0];
+    gotoPlace(p0.lat, p0.lng, p0.name);
+    if (auto) speak('找到' + p0.name + '，請按開始導航');
   }
 }
+
 function gotoPlace(lat, lng, name) {
   $('results').classList.remove('show');
-  follow = false; $('btnFollow').classList.remove('active');
+  setFollow(false);
   if (searchPin) searchPin.remove();
   const el = document.createElement('div');
   el.className = 'pin';
   el.innerHTML = '<div class="lbl"></div><div class="dotp" style="background:#f43f5e"></div>';
   el.querySelector('.lbl').textContent = '📍 ' + name;
   searchPin = new maplibregl.Marker({element: el}).setLngLat([lng, lat]).addTo(map);
-  map.flyTo({center: [lng, lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1800});
+  map.flyTo({center: [lng, lat], zoom: 17, pitch: is3D ? 60 : 0, padding: {top: 0, bottom: 0, left: 0, right: 0}, duration: 1500});
   showDestCard(name, lat, lng);
 }
 
@@ -443,7 +543,6 @@ function stepText(s) {
   }
 }
 
-// 轉彎動作 → 對應的錄音短句
 function stepKeys(s) {
   const m = s.maneuver, mod = m.modifier || '';
   if (m.type === 'arrive') return ['n_arrive'];
@@ -452,7 +551,6 @@ function stepKeys(s) {
              'slight left': 'n_sleft', 'slight right': 'n_sright', 'uturn': 'n_uturn'}[mod];
   return [k || 'n_straight'];
 }
-// 依序播放女兒的錄音；只要缺任何一句，就整句改用系統語音
 let navSpeakToken = 0;
 function playBlob(blob) {
   return new Promise(res => {
@@ -508,9 +606,40 @@ function drawRoute() {
     : {type: 'FeatureCollection', features: []});
 }
 
+/* ===== 跟隨模式控制與「恢復導航」按鈕 ===== */
+function setFollow(on) {
+  follow = on;
+  $('btnFollow').classList.toggle('active', follow);
+  // 只有在導航中且使用者手動移動/縮放導致取消跟隨時，顯示「恢復導航」按鈕
+  $('recenterBtn').classList.toggle('show', !!nav && !follow);
+}
+
+function resumeNavFollow() {
+  setFollow(true);
+  if (lastPos) {
+    const kmh = parseFloat($('hudSpd').textContent) || 0;
+    const opt = {
+      center: [lastPos.lng, lastPos.lat],
+      zoom: nav ? navZoom(kmh) : Math.max(map.getZoom(), 16.8),
+      pitch: is3D ? (nav ? 65 : 60) : 0,
+      padding: nav ? getNavPadding() : {top: 0, bottom: 0, left: 0, right: 0},
+      duration: 650
+    };
+    if (carState.heading != null && !isNaN(carState.heading)) opt.bearing = carState.heading;
+    map.easeTo(opt);
+  }
+}
+
+function getNavPadding() {
+  const isPortrait = window.innerHeight >= window.innerWidth;
+  return isPortrait
+    ? {top: 130, bottom: 200, left: 0, right: 0}
+    : {top: 90, bottom: 110, left: 0, right: 0};
+}
+
 async function startNav() {
   unlockAudio();
-  if (!fsEl()) enterFull();   // 開始導航時自動進入全螢幕（需在點擊當下呼叫）
+  if (!fsEl()) enterFull();
   if (!dest) return;
   if (!navigator.geolocation) { alert('瀏覽器不支援 GPS'); return; }
   const btn = $('navCard').querySelector('button'); btn.disabled = true; btn.textContent = '規劃路線中…';
@@ -518,20 +647,31 @@ async function startNav() {
     const o = await getOrigin();
     nav = await fetchRoute(o);
     drawRoute();
-    if (watchId === null && navWatchId === null) {
+    // 確保導航有獨立高頻 GPS 監聽，即使沒按分享也能穩定追蹤
+    if (navWatchId === null) {
       navWatchId = navigator.geolocation.watchPosition(
-        p => navUpdate(p.coords.latitude, p.coords.longitude, p.coords.accuracy, p.coords.heading, p.coords.speed),
-        () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 15000});
+        p => handleGpsFrame(p.coords),
+        () => {},
+        {enableHighAccuracy: true, maximumAge: 0, timeout: 15000}
+      );
     }
-    follow = true; $('btnFollow').classList.add('active');
-    keepAwake();                                   // 導航時螢幕保持常亮
+    setFollow(true);
+    keepAwake();
     $('panel').classList.add('mini');
-    document.body.classList.add('navmode');         // 進入導航版面（隱藏搜尋、面板，顯示轉彎看板與底部資訊）
+    document.body.classList.add('navmode');
     $('nbMute').textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
     setTimeout(() => map.resize(), 100);
-    map.easeTo({center: [o.lng, o.lat], zoom: 17, pitch: is3D ? 60 : 0, duration: 1200});
+    updateCar(o.lat, o.lng, null, true);
+    map.easeTo({
+      center: [o.lng, o.lat],
+      zoom: 17.2,
+      pitch: is3D ? 65 : 0,
+      padding: getNavPadding(),
+      duration: 1000
+    });
     speakNav(['n_start'], '開始導航，全程' + fmtDist(nav.dist));
-    renderNav(calcDist(o.lat, o.lng, nav.steps[1].maneuver.location[1], nav.steps[1].maneuver.location[0]));
+    const nextStep = nav.steps[1] || nav.steps[0];
+    renderNav(calcDist(o.lat, o.lng, nextStep.maneuver.location[1], nextStep.maneuver.location[0]));
   } catch (e) {
     alert('找不到路線，或位置／網路有問題，請稍後再試。');
     showDestCard(dest.name, dest.lat, dest.lng);
@@ -550,6 +690,7 @@ function arrowSVG(s) {
 
 function renderNav(d) {
   const s = nav.steps[nav.next];
+  if (!s) return;
   let rem = d; for (let i = nav.next; i < nav.steps.length; i++) rem += nav.steps[i].distance || 0;
   const mins = Math.max(1, Math.round(rem * (nav.dur / nav.dist) / 60));
   const eta = new Date(Date.now() + mins * 60000).toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
@@ -571,24 +712,67 @@ function toggleMute() {
   if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
 }
 
-// 導航時的車子箭頭（朝行進方向）
+/* ===== 導航車子圖標：平滑補間移動 + 自動方位角計算 ===== */
 let navCar = null;
-function updateCar(lat, lng, heading) {
+const carState = {lat: null, lng: null, targetLat: null, targetLng: null, heading: 0, animId: null};
+
+function animateCar() {
+  if (!navCar || carState.lat == null || carState.targetLat == null) return;
+  const factor = 0.25; // 平滑追趕比例，讓圖標在兩次 GPS 更新之間滑順前進
+  const dLat = carState.targetLat - carState.lat;
+  const dLng = carState.targetLng - carState.lng;
+  if (Math.abs(dLat) < 1e-7 && Math.abs(dLng) < 1e-7) {
+    carState.lat = carState.targetLat;
+    carState.lng = carState.targetLng;
+    navCar.setLngLat([carState.lng, carState.lat]);
+    carState.animId = null;
+    return;
+  }
+  carState.lat += dLat * factor;
+  carState.lng += dLng * factor;
+  navCar.setLngLat([carState.lng, carState.lat]);
+  carState.animId = requestAnimationFrame(animateCar);
+}
+
+function updateCar(lat, lng, heading, instant = false) {
   if (!navCar) {
     const el = document.createElement('div');
-    el.innerHTML = '<svg width="46" height="46" viewBox="0 0 24 24"><path d="M12 1.5 L20.5 21 L12 16.5 L3.5 21 Z" fill="#f97316" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+    el.style.zIndex = '15';
+    el.innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))"><path d="M12 1.5 L20.5 21 L12 16.5 L3.5 21 Z" fill="#f97316" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
     navCar = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat([lng, lat]).addTo(map);
+    carState.lat = lat;
+    carState.lng = lng;
   }
-  navCar.setLngLat([lng, lat]);
-  if (heading != null && !isNaN(heading)) navCar.setRotation(heading);
+  carState.targetLat = lat;
+  carState.targetLng = lng;
+
+  if (instant) {
+    carState.lat = lat;
+    carState.lng = lng;
+    navCar.setLngLat([lng, lat]);
+  } else if (!carState.animId) {
+    carState.animId = requestAnimationFrame(animateCar);
+  }
+
+  if (heading != null && !isNaN(heading)) {
+    carState.heading = heading;
+    navCar.setRotation(heading);
+  }
 }
-function removeCar() { if (navCar) { navCar.remove(); navCar = null; } }
+
+function removeCar() {
+  if (carState.animId) { cancelAnimationFrame(carState.animId); carState.animId = null; }
+  carState.lat = carState.lng = carState.targetLat = carState.targetLng = null;
+  if (navCar) { navCar.remove(); navCar = null; }
+}
 
 function stopNav() {
   nav = null;
   $('hudEta').textContent = '';
+  $('recenterBtn').classList.remove('show');
   document.body.classList.remove('navmode');
   removeCar();
+  map.setPadding({top: 0, bottom: 0, left: 0, right: 0});
   setTimeout(() => map.resize(), 100);
   speechSynthesis && speechSynthesis.cancel(); player.pause();
   if (watchId === null) { hideHud(); $('camBar').classList.remove('show'); }
@@ -598,52 +782,72 @@ function stopNav() {
   if (dest) showDestCard(dest.name, dest.lat, dest.lng); else $('navCard').className = 'navcard';
 }
 
-function navUpdate(lat, lng, acc, heading, speed) {
-  if (!nav) return;
-  const now = Date.now();
-  if (now - nav.last < 700) return;
-  nav.last = now;
-  updateCar(lat, lng, heading);
-  if (watchId === null) {   // 沒在分享位置時，由導航自己更新地圖
-    lastPos = {lat, lng};
-    upsertMarker('我', [lng, lat], '我');
-    const kmh = speed != null ? speed * 3.6 : 0;
-    camCheck(lat, lng, heading, kmh);
+// 統一的導航進度與車標更新（每次 GPS 變化立即觸發）
+function handleGpsFrame(c) {
+  const lat = c.latitude, lng = c.longitude;
+  const kmh = c.speed != null ? c.speed * 3.6 : 0;
+
+  // 若裝置未提供 heading 或低速，改由前後兩點座標推算行進方位角
+  let effectiveHeading = (c.heading != null && !isNaN(c.heading)) ? c.heading : null;
+  if (effectiveHeading == null && prevGpsPos && calcDist(prevGpsPos.lat, prevGpsPos.lng, lat, lng) > 2) {
+    effectiveHeading = bearingTo(prevGpsPos.lat, prevGpsPos.lng, lat, lng);
+  }
+  prevGpsPos = {lat, lng};
+  lastPos = {lat, lng};
+
+  if (nav) {
+    // 1. 每次收到 GPS 立刻更新車子圖標位置與朝向（不受節流限制）
+    updateCar(lat, lng, effectiveHeading, false);
+    camCheck(lat, lng, effectiveHeading, kmh);
     updateHud(kmh);
+
+    // 2. 若處於跟隨模式，鏡頭平滑跟著車子移動與旋轉
     if (follow) {
-      const opt = {center: [lng, lat], duration: 1000};
-      if (heading != null && !isNaN(heading) && speed != null && speed * 3.6 > 5) opt.bearing = heading;
-      opt.zoom = navZoom(kmh);
-      opt.pitch = is3D ? 65 : 0;
+      const opt = {
+        center: [lng, lat],
+        zoom: navZoom(kmh),
+        pitch: is3D ? 65 : 0,
+        padding: getNavPadding(),
+        duration: 750
+      };
+      if (effectiveHeading != null && (kmh > 3 || c.heading != null)) {
+        opt.bearing = effectiveHeading;
+      }
       map.easeTo(opt);
     }
-  }
-  let s = nav.steps[nav.next];
-  let d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
-  if (s.maneuver.type === 'arrive' && d < 30) {
-    speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
-  }
-  if (d < 25 && nav.next < nav.steps.length - 1) {
-    nav.next++; nav.f500 = false; nav.f250 = false; nav.f60 = false;
-    s = nav.steps[nav.next];
-    d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
-  }
-  if (!nav.f500 && d <= 550 && d > 320) {
-    nav.f500 = true; speakNav(['n_ahead', 'n_d500', ...stepKeys(s)], '前方約五百公尺，' + stepText(s));
-  } else if (!nav.f250 && d <= 250 && d > 100) {
-    nav.f500 = true; nav.f250 = true; speakNav(['n_ahead', 'n_d200', ...stepKeys(s)], '前方約兩百公尺，' + stepText(s));
-  } else if (!nav.f60 && d <= 60) {
-    nav.f500 = nav.f250 = nav.f60 = true; speakNav(stepKeys(s), stepText(s));
-  }
 
-  // 偏離路線自動重新規劃
-  let min = Infinity;
-  for (const p of nav.coords) { const dd = calcDist(lat, lng, p[1], p[0]); if (dd < min) min = dd; }
-  if (min > 60 && acc < 60 && now - nav.lastReroute > 20000) {
-    nav.lastReroute = now;
-    fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃'); }).catch(() => {});
+    // 3. 轉彎語音提示與距離計算（每 500ms 執行一次即可）
+    const now = Date.now();
+    if (now - nav.last >= 500) {
+      nav.last = now;
+      let s = nav.steps[nav.next];
+      let d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
+      if (s.maneuver.type === 'arrive' && d < 30) {
+        speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
+      }
+      if (d < 25 && nav.next < nav.steps.length - 1) {
+        nav.next++; nav.f500 = false; nav.f250 = false; nav.f60 = false;
+        s = nav.steps[nav.next];
+        d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
+      }
+      if (!nav.f500 && d <= 550 && d > 320) {
+        nav.f500 = true; speakNav(['n_ahead', 'n_d500', ...stepKeys(s)], '前方約五百公尺，' + stepText(s));
+      } else if (!nav.f250 && d <= 250 && d > 100) {
+        nav.f500 = true; nav.f250 = true; speakNav(['n_ahead', 'n_d200', ...stepKeys(s)], '前方約兩百公尺，' + stepText(s));
+      } else if (!nav.f60 && d <= 60) {
+        nav.f500 = nav.f250 = nav.f60 = true; speakNav(stepKeys(s), stepText(s));
+      }
+
+      // 偏離路線自動重新規劃
+      let min = Infinity;
+      for (const p of nav.coords) { const dd = calcDist(lat, lng, p[1], p[0]); if (dd < min) min = dd; }
+      if (min > 60 && c.accuracy < 60 && now - nav.lastReroute > 20000) {
+        nav.lastReroute = now;
+        fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃'); }).catch(() => {});
+      }
+      renderNav(d);
+    }
   }
-  renderNav(d);
 }
 
 /* ===== 圖層切換 ===== */
@@ -658,8 +862,18 @@ function applyLayers() {
 }
 function setBase(v) { baseMode = v; localStorage.setItem('gps_base', v); applyLayers(); }
 function setHike(on) { hikeOn = on; localStorage.setItem('gps_hike', on ? '1' : '0'); applyLayers(); }
-// 使用者手動拖曳地圖就暫停跟隨
-map.on('dragstart', () => { if (follow) { follow = false; $('btnFollow').classList.remove('active'); } });
+
+// 偵測「使用者手動操作地圖」（拖曳、雙指縮放、旋轉）：若是由手指觸控/滑鼠引起（e.originalEvent 存在），就暫停跟隨並顯示「恢復導航」鈕
+function onUserMapInteract(e) {
+  if (e && e.originalEvent && follow) {
+    setFollow(false);
+  }
+}
+map.on('dragstart', onUserMapInteract);
+map.on('zoomstart', onUserMapInteract);
+map.on('rotatestart', onUserMapInteract);
+map.on('pitchstart', onUserMapInteract);
+
 $('btnFollow').classList.add('active');
 $('btn3d').classList.add('active');
 
@@ -672,12 +886,14 @@ function toggle3D() {
   is3D = !is3D;
   $('btn3d').classList.toggle('active', is3D);
   $('btn3d').textContent = is3D ? '3D' : '2D';
-  map.easeTo({pitch: is3D ? 60 : 0, bearing: is3D ? map.getBearing() : 0, duration: 800});
+  map.easeTo({pitch: is3D ? (nav ? 65 : 60) : 0, bearing: is3D ? map.getBearing() : 0, duration: 800});
 }
 function toggleFollow() {
-  follow = !follow;
-  $('btnFollow').classList.toggle('active', follow);
-  if (follow && lastPos) map.easeTo({center: [lastPos.lng, lastPos.lat], zoom: Math.max(map.getZoom(), 16.5), duration: 800});
+  if (!follow) {
+    resumeNavFollow();
+  } else {
+    setFollow(false);
+  }
 }
 
 function upsertMarker(name, lnglat, label) {
@@ -729,7 +945,7 @@ const DB = {
 
 const player = new Audio();
 let audioUnlocked = false;
-function unlockAudio() {   // iOS/Chrome 需在使用者點擊時解鎖
+function unlockAudio() {
   if (audioUnlocked) return;
   audioUnlocked = true;
   player.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=';
@@ -849,7 +1065,7 @@ function start() {
 function stop() {
   if (watchId !== null) navigator.geolocation.clearWatch(watchId);
   watchId = null;
-  if (wakeLock) { wakeLock.release(); wakeLock = null; }
+  if (!nav && wakeLock) { wakeLock.release(); wakeLock = null; }
   $('name').disabled = false;
   $('interval').disabled = false;
   $('liveDot').classList.remove('on');
@@ -867,27 +1083,30 @@ async function onPos(pos) {
     const d = calcDist(lastPos.lat, lastPos.lng, lat, lng);
     if (d >= 3 && c.accuracy < 120) totalMeters += d;
   }
-  lastPos = {lat, lng};
 
   const kmh = c.speed != null ? c.speed * 3.6 : 0;
   $('mSpeed').textContent = kmh.toFixed(1);
   $('mDist').textContent = (totalMeters / 1000).toFixed(2);
   $('mAcc').textContent = `±${Math.round(c.accuracy)}`;
   if (kmh > SPEED_LIMIT) say('speed', 60000);
-  if (nav) navUpdate(lat, lng, c.accuracy, c.heading, c.speed);
-  camCheck(lat, lng, c.heading, kmh);
-  updateHud(kmh);
+
+  // 若正在導航中，交由 handleGpsFrame 統一處理車標、路線與鏡頭跟隨，避免衝突
+  if (nav) {
+    handleGpsFrame(c);
+  } else {
+    lastPos = {lat, lng};
+    camCheck(lat, lng, c.heading, kmh);
+    updateHud(kmh);
+    if (follow) {
+      const opt = {center: [lng, lat], duration: 1000};
+      if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
+      if (c.heading != null && !isNaN(c.heading) && kmh > 5) opt.bearing = c.heading;
+      map.easeTo(opt);
+    }
+  }
 
   const me = $('name').value.trim();
   upsertMarker(me, [lng, lat], `${me} ${new Date().toLocaleTimeString('zh-TW', {hour12: false})}`);
-
-  if (follow) {
-    const opt = {center: [lng, lat], duration: 1000};
-    if (firstFix) { opt.zoom = 17; opt.pitch = is3D ? 60 : 0; firstFix = false; }
-    if (c.heading != null && !isNaN(c.heading) && kmh > 5) opt.bearing = c.heading;  // 行進方向朝上
-    if (nav) { opt.zoom = navZoom(kmh); opt.pitch = is3D ? 65 : 0; }   // 導航時依車速縮放、壓低視角
-    map.easeTo(opt);
-  }
 
   const now = Date.now();
   if (now - lastSent < Number($('interval').value) * 1000) return;
@@ -922,7 +1141,6 @@ async function syncFamily() {
   try {
     const latest = await (await fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest.json`)).json() || {};
     const names = Object.keys(latest);
-    // 只讀每人最近 TRAIL_MAX 點，節省流量
     const trailList = await Promise.all(names.map(async n => {
       try {
         const r = await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${n}.json?orderBy=%22%24key%22&limitToLast=${TRAIL_MAX}`);
@@ -949,13 +1167,13 @@ async function syncFamily() {
 
       if (!isMe) upsertMarker(name, [info.lng, info.lat], `${name} ${info.time}`);
 
-      const pts = trailList[idx].map(p => [p[1], p[0]]);   // [lng,lat]
+      const pts = trailList[idx].map(p => [p[1], p[0]]);
       if (pts.length > 1) trailFeatures.push({type: 'Feature', properties: {color: col}, geometry: {type: 'LineString', coordinates: pts}});
 
       const chip = document.createElement('div');
       chip.className = 'chip';
       chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isOnline ? '在線' : '離線'}`;
-      chip.onclick = () => { follow = false; $('btnFollow').classList.remove('active'); map.flyTo({center: [info.lng, info.lat], zoom: 17, pitch: is3D ? 60 : 0}); };
+      chip.onclick = () => { setFollow(false); map.flyTo({center: [info.lng, info.lat], zoom: 17, pitch: is3D ? 60 : 0}); };
       bar.appendChild(chip);
     });
     pushTrails();
@@ -993,7 +1211,7 @@ function enterFull() {
   if (!f) return false;
   try {
     const p = f.call(el);
-    if (p && p.then) p.then(() => {   // 全螢幕後鎖定橫式（Android Chrome 支援）
+    if (p && p.then) p.then(() => {
       try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) {}
     }).catch(() => {});
   } catch (e) {}
@@ -1006,13 +1224,13 @@ function toggleFull() {
   }
 }
 document.addEventListener('fullscreenchange', () => {
-  if (!fsEl()) { try { screen.orientation.unlock(); } catch (e) {} }   // 離開全螢幕就解除鎖定
+  if (!fsEl()) { try { screen.orientation.unlock(); } catch (e) {} }
   setTimeout(() => map.resize(), 200);
 });
 window.addEventListener('orientationchange', () => setTimeout(() => map.resize(), 300));
 document.addEventListener('webkitfullscreenchange', () => setTimeout(() => map.resize(), 200));
 
-/* ===== 國道／快速道路：前方交流道出口距離（資料：OpenStreetMap motorway_junction） ===== */
+/* ===== 國道／快速道路：前方交流道出口距離 ===== */
 let juncs = [], juncCenter = null, juncFetching = false, juncLast = 0;
 async function loadJuncs(lat, lng) {
   if (juncFetching) return;
@@ -1044,7 +1262,7 @@ function juncCheck(lat, lng, hd, kmh) {
     const d = calcDist(lat, lng, c.lat, c.lng);
     if (d > 15000 || d < 80) continue;
     const diff = Math.abs(((bearingTo(lat, lng, c.lat, c.lng) - hd + 540) % 360) - 180);
-    if (diff > (d > 3000 ? 55 : 35)) continue;             // 只看車頭前方
+    if (diff > (d > 3000 ? 55 : 35)) continue;
     if (!best || d < best.d) best = {c, d};
   }
   if (!best) { bar.classList.remove('show'); return; }
@@ -1055,14 +1273,14 @@ function juncCheck(lat, lng, hd, kmh) {
   else if (best.d <= 650 && !c.s5) { c.s2 = c.s5 = true; speak('前方五百公尺，' + label); }
 }
 
-/* ===== 時鐘（頂端永遠顯示現在時間） ===== */
+/* ===== 時鐘 ===== */
 function tickClock() {
   const t = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
   $('clock').textContent = t; $('nbNow').textContent = t;
 }
 tickClock(); setInterval(tickClock, 1000);
 
-/* ===== 夜間模式（降低地圖亮度，18:00–06:00 預設開啟） ===== */
+/* ===== 夜間模式 ===== */
 (function () {
   let n = localStorage.getItem('gps_night');
   if (n === null) { const h = new Date().getHours(); n = (h >= 18 || h < 6) ? '1' : '0'; }
@@ -1087,7 +1305,7 @@ function updateHud(kmh) {
 function hideHud() { $('hud').style.display = 'none'; $('exitBar').classList.remove('show'); }
 function navZoom(kmh) { return kmh > 80 ? 15.6 : kmh > 50 ? 16.3 : kmh > 20 ? 16.9 : 17.4; }
 
-/* ===== 測速照相提醒（資料：警政署「測速執法設置點」CSV，由使用者匯入） ===== */
+/* ===== 測速照相提醒 ===== */
 let cams = [], camLast = 0, camPrev = null;
 const camSeen = {};
 function bearingTo(lat1, lon1, lat2, lon2) {
@@ -1113,7 +1331,7 @@ function camCheck(lat, lng, heading, kmh) {
     const d = calcDist(lat, lng, c.lat, c.lng);
     if (d > 900) continue;
     const diff = Math.abs(((bearingTo(lat, lng, c.lat, c.lng) - hd + 540) % 360) - 180);
-    if (diff > 35) continue;                       // 只看車頭前方
+    if (diff > 35) continue;
     if (!best || d < best.d) best = {c, d, i};
   }
   if (!best) { bar.classList.remove('show'); return; }
@@ -1171,7 +1389,7 @@ async function clearCams() { await DB.del('cams'); cams = []; updateCamStatus();
 function updateCamStatus() { $('camStatus').textContent = cams.length ? '已匯入 ' + cams.length + ' 個測速點' : '尚未匯入'; }
 DB.get('cams').then(a => { if (Array.isArray(a)) cams = a; updateCamStatus(); });
 
-/* ===== 迷你模式：面板收合，地圖放大 ===== */
+/* ===== 迷你模式 ===== */
 function togglePanel() {
   const mini = $('panel').classList.toggle('mini');
   localStorage.setItem('gps_mini', mini ? '1' : '0');
@@ -1182,7 +1400,6 @@ if (localStorage.getItem('gps_mini') === '1') { $('panel').classList.add('mini')
 /* ===== 開啟頁面自動分享 ===== */
 $('autoChk').checked = localStorage.getItem('gps_auto') === '1';
 $('autoChk').onchange = e => localStorage.setItem('gps_auto', e.target.checked ? '1' : '0');
-// 進入頁面就自動開始定位（第一次會問名字，之後記住）
 $('name').onchange = e => localStorage.setItem('gps_name', e.target.value.trim());
 (function () {
   if (!$('name').value.trim()) {
@@ -1191,7 +1408,6 @@ $('name').onchange = e => localStorage.setItem('gps_name', e.target.value.trim()
   }
   if ($('name').value.trim()) setTimeout(() => { if (watchId === null) start(); }, 500);
 })();
-// 回到頁面時重新保持螢幕不休眠
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (watchId !== null || nav)) keepAwake(); });
 </script>
 </body>
