@@ -208,6 +208,23 @@
    body.navmode .exitbar{top:90px}
    body.navmode .recenter-btn{bottom:130px}
  }
+
+ /* 【新增】導航右側：後續三個行程清單 */
+ .nextlist{display:none;position:absolute;top:60px;right:10px;z-index:8;width:34%;max-width:260px;flex-direction:column;gap:6px}
+ body.navmode .nextlist{display:flex}
+ .nxt{display:flex;align-items:center;gap:8px;background:linear-gradient(#2e9e4f,#1d7a3a);border:1px solid #14532d;border-radius:12px;padding:8px 10px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+ .nxt .ico{width:28px;height:28px;flex:none}
+ .nxt .ico svg{width:100%;height:100%}
+ .nxt .ico div{font-size:22px;line-height:28px;text-align:center}
+ .nxt .txt{flex:1;min-width:0}
+ .nxt .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .nxt .ds{font-size:12px;opacity:.9}
+ .nxt .go{font-size:18px;opacity:.85}
+ @media (max-height:600px){
+   .nextlist{top:50px}
+   .nxt{padding:5px 8px}
+   .nxt .nm{font-size:12px}
+ }
 </style>
 </head>
 <body>
@@ -225,7 +242,7 @@
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
-        <input id="q" placeholder="搜尋地點（例：新明夜市、中壢觀光夜市、群佳科技）" onkeydown="if(event.key==='Enter')doSearch()">
+        <input id="q" placeholder="搜尋地點" onkeydown="if(event.key==='Enter')doSearch()">
         <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
       </div>
@@ -248,6 +265,8 @@
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
 
     <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
+    <!-- 【新增】右側後續行程清單 -->
+    <div class="nextlist" id="nextList"></div>
     <div class="botrow" id="botRow">
       <div class="navbar">
         <div class="nb"><b id="nbNow">--:--</b><small>現在</small></div>
@@ -276,7 +295,7 @@
       <div class="m-box"><div class="m-val" id="mAcc">--</div><div class="m-lbl">精度 m</div></div>
     </div>
     <div class="row">
-      <input id="name" placeholder="輸入你的名字（如：爸爸）" maxlength="15" style="flex:1.5">
+      <input id="name" placeholder="輸入你的名字" maxlength="15" style="flex:1.5">
       <select id="interval" style="flex:1">
         <option value="5" selected>每 5 秒</option>
         <option value="15">每 15 秒</option>
@@ -958,6 +977,37 @@ function arrowSVG(s) {
   return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M12 2 L3 12 h6 v10 h6 V12 h6 z" fill="#fff"/></svg>`;
 }
 
+/* 【新增】右側「後續三個行程」清單：從目前轉彎點往後取 3 個行程，距離為累加估算 */
+function renderNextList(d) {
+  const box = $('nextList');
+  if (!nav) { box.innerHTML = ''; return; }
+  let acc = d;
+  const items = [];
+  for (let i = nav.next; i < nav.steps.length && items.length < 3; i++) {
+    if (i > nav.next) acc += nav.steps[i - 1].distance || 0;
+    items.push({s: nav.steps[i], dist: acc});
+  }
+  box.innerHTML = '';
+  items.forEach(({s, dist}) => {
+    const row = document.createElement('div');
+    row.className = 'nxt';
+    const ico = document.createElement('div');
+    ico.className = 'ico';
+    ico.innerHTML = arrowSVG(s);
+    const txt = document.createElement('div');
+    txt.className = 'txt';
+    const nm = document.createElement('div');
+    nm.className = 'nm';
+    nm.textContent = s.name || stepText(s);
+    const ds = document.createElement('div');
+    ds.className = 'ds';
+    ds.textContent = fmtDist(dist);
+    txt.append(nm, ds);
+    row.append(ico, txt);
+    box.appendChild(row);
+  });
+}
+
 function renderNav(d) {
   const s = nav.steps[nav.next];
   if (!s) return;
@@ -973,6 +1023,7 @@ function renderNav(d) {
   $('nbKm').textContent = (rem / 1000).toFixed(1);
   const cur = nav.steps[Math.max(0, nav.next - 1)];
   $('roadPill').textContent = (cur && cur.name) || '';
+  renderNextList(d); // 【新增】同步更新右側後續行程清單
 }
 
 function toggleMute() {
@@ -1008,7 +1059,19 @@ function updateCar(lat, lng, heading, instant = false) {
   if (!navCar) {
     const el = document.createElement('div');
     el.style.zIndex = '15';
-    el.innerHTML = '<svg width="48" height="48" viewBox="0 0 24 24" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.7))"><path d="M12 1.5 L20.5 21 L12 16.5 L3.5 21 Z" fill="#f97316" stroke="#fff" stroke-width="1.8" stroke-linejoin="round"/></svg>';
+    /* 【修改】圖標改為大耳狗（SVG 繪製），鼻子朝向 SVG 上方，setRotation 會讓狗頭朝向前進方向 */
+    el.innerHTML = `
+<svg width="56" height="56" viewBox="0 0 64 64" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))">
+  <ellipse cx="13" cy="34" rx="9" ry="18" fill="#7c4a22" stroke="#fff" stroke-width="2" transform="rotate(20 13 34)"/>
+  <ellipse cx="51" cy="34" rx="9" ry="18" fill="#7c4a22" stroke="#fff" stroke-width="2" transform="rotate(-20 51 34)"/>
+  <circle cx="32" cy="34" r="18" fill="#f5deb3" stroke="#fff" stroke-width="2"/>
+  <ellipse cx="32" cy="21" rx="5" ry="4" fill="#1f2937"/>
+  <circle cx="25" cy="31" r="2.6" fill="#1f2937"/>
+  <circle cx="39" cy="31" r="2.6" fill="#1f2937"/>
+  <circle cx="21" cy="38" r="2.6" fill="#f9a8d4" opacity=".85"/>
+  <circle cx="43" cy="38" r="2.6" fill="#f9a8d4" opacity=".85"/>
+  <path d="M28 39 Q32 43 36 39" stroke="#1f2937" stroke-width="1.8" fill="none" stroke-linecap="round"/>
+</svg>`;
     navCar = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat([lng, lat]).addTo(map);
     carState.lat = lat;
     carState.lng = lng;
@@ -1039,6 +1102,7 @@ function removeCar() {
 function stopNav() {
   nav = null;
   $('hudEta').textContent = '';
+  $('nextList').innerHTML = ''; // 【新增】結束導航時清空右側清單
   $('recenterBtn').classList.remove('show');
   document.body.classList.remove('navmode');
   removeCar();
