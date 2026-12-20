@@ -209,7 +209,7 @@
    body.navmode .recenter-btn{bottom:130px}
  }
 
- /* 【新增】導航右側：後續三個行程清單 */
+ /* 右側後續三個行程清單 */
  .nextlist{display:none;position:absolute;top:60px;right:10px;z-index:8;width:34%;max-width:260px;flex-direction:column;gap:6px}
  body.navmode .nextlist{display:flex}
  .nxt{display:flex;align-items:center;gap:8px;background:linear-gradient(#2e9e4f,#1d7a3a);border:1px solid #14532d;border-radius:12px;padding:8px 10px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
@@ -225,6 +225,10 @@
    .nxt{padding:5px 8px}
    .nxt .nm{font-size:12px}
  }
+
+ /* 大耳狗圖標（圓形圖片） */
+ .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
+ .dog-icon img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;pointer-events:none}
 </style>
 </head>
 <body>
@@ -265,7 +269,6 @@
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
 
     <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
-    <!-- 【新增】右側後續行程清單 -->
     <div class="nextlist" id="nextList"></div>
     <div class="botrow" id="botRow">
       <div class="navbar">
@@ -367,6 +370,7 @@ const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.fi
 const ROOM_CODE = "family888";
 const SPEED_LIMIT = 80;
 const TRAIL_MAX = 300;
+const ICON_ROTATE = false; // true：大耳狗跟著行進方向旋轉；false：保持直立
 
 const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
@@ -977,7 +981,7 @@ function arrowSVG(s) {
   return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M12 2 L3 12 h6 v10 h6 V12 h6 z" fill="#fff"/></svg>`;
 }
 
-/* 【新增】右側「後續三個行程」清單：從目前轉彎點往後取 3 個行程，距離為累加估算 */
+/* 右側「後續三個行程」清單：從目前轉彎點往後取 3 個行程，距離為累加估算 */
 function renderNextList(d) {
   const box = $('nextList');
   if (!nav) { box.innerHTML = ''; return; }
@@ -1023,7 +1027,7 @@ function renderNav(d) {
   $('nbKm').textContent = (rem / 1000).toFixed(1);
   const cur = nav.steps[Math.max(0, nav.next - 1)];
   $('roadPill').textContent = (cur && cur.name) || '';
-  renderNextList(d); // 【新增】同步更新右側後續行程清單
+  renderNextList(d);
 }
 
 function toggleMute() {
@@ -1033,7 +1037,7 @@ function toggleMute() {
   if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
 }
 
-/* ===== 導航車子圖標：平滑補間移動 + 自動方位角計算 ===== */
+/* ===== 導航車子圖標（大耳狗）：平滑補間移動 + 可選方位旋轉 ===== */
 let navCar = null;
 const carState = {lat: null, lng: null, targetLat: null, targetLng: null, heading: 0, animId: null};
 
@@ -1059,19 +1063,7 @@ function updateCar(lat, lng, heading, instant = false) {
   if (!navCar) {
     const el = document.createElement('div');
     el.style.zIndex = '15';
-    /* 【修改】圖標改為大耳狗（SVG 繪製），鼻子朝向 SVG 上方，setRotation 會讓狗頭朝向前進方向 */
-    el.innerHTML = `
-<svg width="56" height="56" viewBox="0 0 64 64" style="filter:drop-shadow(0 3px 6px rgba(0,0,0,.6))">
-  <ellipse cx="13" cy="34" rx="9" ry="18" fill="#7c4a22" stroke="#fff" stroke-width="2" transform="rotate(20 13 34)"/>
-  <ellipse cx="51" cy="34" rx="9" ry="18" fill="#7c4a22" stroke="#fff" stroke-width="2" transform="rotate(-20 51 34)"/>
-  <circle cx="32" cy="34" r="18" fill="#f5deb3" stroke="#fff" stroke-width="2"/>
-  <ellipse cx="32" cy="21" rx="5" ry="4" fill="#1f2937"/>
-  <circle cx="25" cy="31" r="2.6" fill="#1f2937"/>
-  <circle cx="39" cy="31" r="2.6" fill="#1f2937"/>
-  <circle cx="21" cy="38" r="2.6" fill="#f9a8d4" opacity=".85"/>
-  <circle cx="43" cy="38" r="2.6" fill="#f9a8d4" opacity=".85"/>
-  <path d="M28 39 Q32 43 36 39" stroke="#1f2937" stroke-width="1.8" fill="none" stroke-linecap="round"/>
-</svg>`;
+    el.innerHTML = '<div class="dog-icon"><img src="cinnamoroll.png" alt="大耳狗"></div>';
     navCar = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat([lng, lat]).addTo(map);
     carState.lat = lat;
     carState.lng = lng;
@@ -1089,7 +1081,7 @@ function updateCar(lat, lng, heading, instant = false) {
 
   if (heading != null && !isNaN(heading)) {
     carState.heading = heading;
-    navCar.setRotation(heading);
+    if (ICON_ROTATE) navCar.setRotation(heading);
   }
 }
 
@@ -1102,7 +1094,7 @@ function removeCar() {
 function stopNav() {
   nav = null;
   $('hudEta').textContent = '';
-  $('nextList').innerHTML = ''; // 【新增】結束導航時清空右側清單
+  $('nextList').innerHTML = '';
   $('recenterBtn').classList.remove('show');
   document.body.classList.remove('navmode');
   removeCar();
