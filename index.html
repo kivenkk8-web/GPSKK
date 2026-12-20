@@ -31,20 +31,22 @@
  .search-box .sr{display:flex;gap:6px}
  .search-box input{flex:1;background:rgba(15,23,42,.92);border-radius:99px;padding:9px 14px;font-size:14px}
  .search-box button{background:var(--primary);border:0;color:#fff;border-radius:99px;padding:0 16px;font-size:14px;font-weight:700}
- .results{margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;max-height:46vh;overflow-y:auto}
+ .results{margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;overflow:hidden;display:none;max-height:48vh;overflow-y:auto}
  .results.show{display:block}
  .navcard{display:none;margin-top:6px;background:rgba(21,31,50,.97);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-size:14px}
  .navcard.show{display:block}
  .navcard .big{font-size:17px;font-weight:800}
  .navcard .sub{font-size:12px;color:var(--sub);margin-top:3px}
- .navcard .acts{display:flex;gap:8px;margin-top:8px}
+ .navcard .acts{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
  .navcard button{padding:8px 14px;border:0;border-radius:8px;background:var(--primary);color:#fff;font-weight:700;font-size:14px}
  .navcard button.alt{background:#334155}
+ .navcard button.fav{background:#b45309}
  .navcard button.end{background:#dc2626}
- .results div{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border);cursor:pointer}
- .results div:last-child{border-bottom:0}
+ .results .item{padding:10px 12px;font-size:13px;border-bottom:1px solid var(--border);cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:8px}
+ .results .item:last-child{border-bottom:0}
  .results small{display:block;color:var(--sub);margin-top:2px}
- .results .ext-gmap{background:rgba(59,130,246,.15);color:#93c5fd;text-align:center;font-weight:700}
+ .results .badge{font-size:11px;padding:2px 6px;border-radius:6px;background:#1e293b;color:#38bdf8;white-space:nowrap}
+ .results .ext-gmap{padding:11px 12px;font-size:13px;background:rgba(59,130,246,.15);color:#93c5fd;text-align:center;font-weight:700;cursor:pointer}
  .family-bar{position:absolute;top:58px;left:10px;right:10px;z-index:5;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
  .chip{background:rgba(15,23,42,.88);backdrop-filter:blur(6px);border:1px solid var(--border);padding:6px 10px;border-radius:99px;font-size:12px;white-space:nowrap;display:flex;align-items:center;gap:5px;color:#e2e8f0}
  .side-btns{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;flex-direction:column;gap:10px}
@@ -56,7 +58,6 @@
  .layer-pop label{display:flex;align-items:center;gap:8px;padding:5px 0}
  .layer-pop input{width:auto}
 
- /* 恢復導航懸浮按鈕 */
  .recenter-btn{
    position:absolute;left:14px;bottom:135px;z-index:9;
    display:none;align-items:center;gap:6px;
@@ -91,7 +92,6 @@
  .status{text-align:center;font-size:12px;color:var(--sub);margin-top:8px}
  #btn,.auto{display:none!important}
 
- /* 設定彈窗共用樣式 */
  .modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:none;align-items:flex-end;justify-content:center}
  .modal.show{display:flex}
  .sheet{background:var(--card);width:100%;max-width:520px;max-height:85%;overflow-y:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));border:1px solid var(--border)}
@@ -225,7 +225,7 @@
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
-        <input id="q" placeholder="搜尋地點、公司或貼上經緯度（例：群佳科技）" onkeydown="if(event.key==='Enter')doSearch()">
+        <input id="q" placeholder="搜尋地點（例：新明夜市、中壢觀光夜市、群佳科技）" onkeydown="if(event.key==='Enter')doSearch()">
         <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
       </div>
@@ -245,7 +245,6 @@
     <div class="cambar" id="camBar"></div>
     <div class="exitbar" id="exitBar"></div>
 
-    <!-- 拖曳/縮放地圖後顯示的「恢復導航」按鈕 -->
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
 
     <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
@@ -345,13 +344,9 @@
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script>
-// ★ 請在下方填入你的 Firebase Realtime Database 網址（結尾不要加斜線）
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
-// ★ 設定一組家庭專屬房間密碼（全家人填一樣即可）
 const ROOM_CODE = "family888";
-// 超速提醒門檻 (km/h)
 const SPEED_LIMIT = 80;
-// 軌跡每人最多讀取筆數
 const TRAIL_MAX = 300;
 
 const $ = id => document.getElementById(id);
@@ -371,7 +366,7 @@ $('name').value = localStorage.getItem('gps_name') || '';
 const map = new maplibregl.Map({
   container: 'map',
   style: 'https://tiles.openfreemap.org/styles/liberty',
-  center: [121, 23.7], zoom: 7, pitch: 45, bearing: 0,
+  center: [121.22, 24.96], zoom: 11, pitch: 45, bearing: 0,
   maxPitch: 75, attributionControl: {compact: true}
 });
 map.on('load', () => {
@@ -486,7 +481,6 @@ function onBtDisconnected() {
   speak('藍牙已中斷連線');
 }
 
-// 偵測並切換音訊輸出（車機藍牙／耳機）
 async function refreshAudioOutputs() {
   const sel = $('audioOutSel');
   const savedSink = localStorage.getItem('gps_audio_sink') || '';
@@ -534,7 +528,6 @@ function testBtAudio() {
   speak('藍牙音訊測試正常，祝您行車平安');
 }
 
-// 啟動時自動套用上次記憶的音訊輸出裝置
 (function applySavedSink() {
   const saved = localStorage.getItem('gps_audio_sink');
   if (saved && typeof player.setSinkId === 'function') {
@@ -542,8 +535,39 @@ function testBtAudio() {
   }
 })();
 
-/* ===== 強化版多引擎地名搜尋（Photon 模糊容錯 + Nominatim + 經緯度解析） ===== */
+/* ===== 強化版四重地標搜尋（常用/內建地標 + Photon + Nominatim + Overpass POI 模糊搜尋） ===== */
 let searchPin = null;
+
+// 台灣常見別名地標（解決 OSM 僅收錄正式名稱導致俗稱搜不到的問題）
+const BUILTIN_PLACES = [
+  {name: '新明夜市（中壢觀光夜市）', keys: ['新明夜市', '中壢夜市', '中壢觀光夜市'], addr: '桃園市中壢區新明路', lat: 24.95986, lng: 121.21562},
+  {name: '桃園觀光夜市', keys: ['桃園夜市', '桃園觀光夜市'], addr: '桃園市桃園區北埔路', lat: 24.99912, lng: 121.30754},
+  {name: '中原夜市', keys: ['中原夜市'], addr: '桃園市中壢區實踐路', lat: 24.95645, lng: 121.24152},
+  {name: '八德興仁花園夜市', keys: ['興仁夜市', '八德夜市', '興仁花園夜市'], addr: '桃園市八德區長興路46號', lat: 24.93125, lng: 121.28564},
+  {name: '大江國際購物中心', keys: ['大江', '大江購物中心'], addr: '桃園市中壢區中園路二段501號', lat: 25.00168, lng: 121.22865},
+  {name: '華泰名品城', keys: ['華泰', '華泰名品城', 'GLORIA OUTLETS'], addr: '桃園市中壢區春德路189號', lat: 25.01485, lng: 121.21318},
+  {name: 'Xpark 都會型水生公園', keys: ['Xpark', '桃園水族館'], addr: '桃園市中壢區春德路105號', lat: 25.01682, lng: 121.21405},
+  {name: '桃園國際機場 第一航廈', keys: ['桃園機場', '第一航廈', '一航'], addr: '桃園市大園區航站南路15號', lat: 25.08115, lng: 121.23752},
+  {name: '桃園國際機場 第二航廈', keys: ['桃園機場', '第二航廈', '二航'], addr: '桃園市大園區航站南路9號', lat: 25.07645, lng: 121.23232},
+  {name: '高鐵桃園站', keys: ['高鐵桃園站', '桃園高鐵', '青埔高鐵'], addr: '桃園市中壢區高鐵北路一段6號', lat: 25.01318, lng: 121.21482},
+  {name: '中壢火車站', keys: ['中壢車站', '中壢火車站'], addr: '桃園市中壢區中和路139號', lat: 24.95375, lng: 121.22568},
+  {name: '桃園火車站', keys: ['桃園車站', '桃園火車站'], addr: '桃園市桃園區中正路1號', lat: 24.98916, lng: 121.31354},
+  {name: '林口長庚紀念醫院', keys: ['林口長庚', '長庚醫院'], addr: '桃園市龜山區復興街5號', lat: 25.06045, lng: 121.36825},
+  {name: '部立桃園醫院', keys: ['桃園醫院', '署立桃園醫院', '省桃'], addr: '桃園市桃園區中山路1492號', lat: 24.97812, lng: 121.26835}
+];
+
+function getSavedFavs() {
+  try { return JSON.parse(localStorage.getItem('gps_favs') || '[]'); } catch (e) { return []; }
+}
+function saveFavPlace(name, lat, lng, addr = '自訂常用地點') {
+  const list = getSavedFavs();
+  if (!list.some(x => x.name === name && calcDist(x.lat, x.lng, lat, lng) < 50)) {
+    list.unshift({name, addr, lat, lng});
+    localStorage.setItem('gps_favs', JSON.stringify(list.slice(0, 50)));
+  }
+  alert(`已將「${name}」加入常用地點！下次直接輸入名稱就能秒搜。`);
+}
+
 function voiceSearch() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { alert('這個瀏覽器不支援語音輸入，請改用 Android Chrome 或 iPhone Safari。'); return; }
@@ -573,6 +597,17 @@ function normalizeTwQuery(raw) {
   return s.trim();
 }
 
+function searchLocalPlaces(q) {
+  const ql = q.toLowerCase();
+  const favs = getSavedFavs().map(f => ({...f, tag: '⭐ 常用'}));
+  const builtins = BUILTIN_PLACES.map(b => ({...b, tag: '📍 熱門地標'}));
+  return [...favs, ...builtins].filter(p =>
+    p.name.toLowerCase().includes(ql) ||
+    (p.addr && p.addr.toLowerCase().includes(ql)) ||
+    (p.keys && p.keys.some(k => k.toLowerCase().includes(ql) || ql.includes(k.toLowerCase())))
+  );
+}
+
 async function searchPhoton(q, biasLat, biasLng) {
   try {
     let url = `https://photon.komoot.io/api/?q=${encodeURIComponent(q)}&limit=8`;
@@ -588,7 +623,7 @@ async function searchPhoton(q, biasLat, biasLng) {
         const [lon, lat] = f.geometry.coordinates;
         const name = p.name || [p.street, p.housenumber].filter(Boolean).join('') || p.district || q;
         const addr = [p.county || p.city, p.district || p.locality, p.street, p.housenumber].filter(Boolean).join(' ');
-        return {name, addr: addr || '台灣', lat, lng: lon};
+        return {name, addr: addr || '台灣', lat, lng: lon, tag: '地圖'};
       });
   } catch (e) { return []; }
 }
@@ -603,9 +638,31 @@ async function searchNominatim(q) {
         name: p.name || parts[0],
         addr: parts.slice(1, 5).join(' '),
         lat: +p.lat,
-        lng: +p.lon
+        lng: +p.lon,
+        tag: 'OSM'
       };
     });
+  } catch (e) { return []; }
+}
+
+// 直接向 OpenStreetMap Overpass 查詢名稱包含關鍵字的商店/公司/夜市/地標（專治搜不到）
+async function searchOverpassPOI(q) {
+  if (q.length < 2) return [];
+  try {
+    const safe = q.replace(/["\\]/g, '');
+    const ql = `[out:json][timeout:8];(node["name"~"${safe}",i](21.8,119.3,25.4,122.1);way["name"~"${safe}",i](21.8,119.3,25.4,122.1););out center 8;`;
+    const ctrl = new AbortController();
+    const tid = setTimeout(() => ctrl.abort(), 6000);
+    const res = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(ql), {signal: ctrl.signal});
+    clearTimeout(tid);
+    const j = await res.json();
+    return (j.elements || []).map(el => {
+      const t = el.tags || {};
+      const lat = el.lat ?? el.center?.lat;
+      const lng = el.lon ?? el.center?.lon;
+      const addr = [t['addr:city'], t['addr:district'], t['addr:street'], t['addr:housenumber']].filter(Boolean).join('') || '台灣地標';
+      return {name: t['name:zh'] || t.name || q, addr, lat, lng, tag: 'POI'};
+    }).filter(x => x.lat && x.lng);
   } catch (e) { return []; }
 }
 
@@ -614,6 +671,7 @@ async function doSearch(auto) {
   if (!raw) return;
   const box = $('results');
 
+  // 1. 直接貼上經緯度（例如：24.9598, 121.2156）
   const coordMatch = raw.match(/(-?\d{1,3}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/);
   if (coordMatch) {
     let lat = parseFloat(coordMatch[1]), lng = parseFloat(coordMatch[2]);
@@ -625,60 +683,88 @@ async function doSearch(auto) {
     }
   }
 
-  box.innerHTML = '<div>🔍 正在多資料庫搜尋中…</div>';
-  box.classList.add('show');
+  // 2. 先秒查本機常用與內建別名庫（立即顯示，不需等網路）
+  const localHits = searchLocalPlaces(raw);
+  const merged = [...localHits];
 
-  const qNorm = normalizeTwQuery(raw);
-  const c = lastPos || {lat: map.getCenter().lat, lng: map.getCenter().lng};
+  const renderResults = (loading) => {
+    box.innerHTML = '';
+    box.classList.add('show');
+    merged.slice(0, 10).forEach(p => {
+      const d = document.createElement('div');
+      d.className = 'item';
+      const left = document.createElement('div');
+      const t = document.createElement('b'); t.textContent = p.name;
+      const s = document.createElement('small'); s.textContent = p.addr;
+      left.append(t, s);
+      const badge = document.createElement('span');
+      badge.className = 'badge';
+      badge.textContent = p.tag || '地點';
+      d.append(left, badge);
+      d.onclick = () => gotoPlace(p.lat, p.lng, p.name, p.addr);
+      box.appendChild(d);
+    });
 
-  const queries = [
-    searchPhoton(raw, c.lat, c.lng),
-    searchNominatim(raw)
-  ];
-  if (qNorm !== raw) {
-    queries.push(searchPhoton(qNorm, c.lat, c.lng));
-    queries.push(searchNominatim(qNorm));
+    if (loading) {
+      const ld = document.createElement('div');
+      ld.className = 'item';
+      ld.style.color = '#94a3b8';
+      ld.textContent = '🔍 正在向線上圖資搜尋更多結果…';
+      box.appendChild(ld);
+    } else if (!merged.length) {
+      const empty = document.createElement('div');
+      empty.className = 'item';
+      empty.innerHTML = `<div>找不到「<b>${raw.replace(/</g, '')}</b>」<small>${location.protocol === 'file:' ? '⚠ 你目前是本機 file:// 開啟，部分手機會阻擋網路搜尋；建議改用 https 網址或直接從 Google 地圖複製座標貼上' : '提示：私人公司可加上縣市/路名（如：桃園 群佳科技），或點下方用 Google 地圖開啟'}</small></div>`;
+      box.appendChild(empty);
+    }
+
+    const gDiv = document.createElement('div');
+    gDiv.className = 'ext-gmap';
+    gDiv.textContent = `🗺 在 Google 地圖搜尋「${raw}」`;
+    gDiv.onclick = () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`, '_blank');
+    box.appendChild(gDiv);
+  };
+
+  renderResults(true);
+
+  // 若已命中本機精準地標且語音自動導航，直接飛過去
+  if (localHits.length === 1 && auto) {
+    gotoPlace(localHits[0].lat, localHits[0].lng, localHits[0].name, localHits[0].addr);
+    speak('找到' + localHits[0].name + '，請按開始導航');
+    return;
   }
 
-  const resultsMatrix = await Promise.all(queries);
-  const merged = [];
+  // 3. 平行查詢三大線上圖資（Photon + Nominatim + Overpass POI 模糊比對）
+  const qNorm = normalizeTwQuery(raw);
+  const c = lastPos || {lat: map.getCenter().lat, lng: map.getCenter().lng};
+  const tasks = [
+    searchPhoton(raw, c.lat, c.lng),
+    searchNominatim(raw),
+    searchOverpassPOI(raw)
+  ];
+  if (qNorm !== raw) {
+    tasks.push(searchPhoton(qNorm, c.lat, c.lng));
+    tasks.push(searchNominatim(qNorm));
+  }
+
+  const resultsMatrix = await Promise.all(tasks);
   for (const arr of resultsMatrix) {
     for (const item of arr) {
-      const dup = merged.some(m => m.name === item.name && calcDist(m.lat, m.lng, item.lat, item.lng) < 60);
+      const dup = merged.some(m => m.name === item.name && calcDist(m.lat, m.lng, item.lat, item.lng) < 80);
       if (!dup) merged.push(item);
     }
   }
 
-  box.innerHTML = '';
-  if (!merged.length) {
-    const empty = document.createElement('div');
-    empty.innerHTML = `找不到「<b>${raw.replace(/</g, '')}</b>」<small>提示：私人公司/工廠可加上「縣市或路名」（如：桃園 群佳科技），或點擊下方用 Google 地圖開啟</small>`;
-    box.appendChild(empty);
-  } else {
-    merged.slice(0, 8).forEach(p => {
-      const d = document.createElement('div');
-      const t = document.createElement('b'); t.textContent = p.name;
-      const s = document.createElement('small'); s.textContent = p.addr;
-      d.append(t, s);
-      d.onclick = () => gotoPlace(p.lat, p.lng, p.name);
-      box.appendChild(d);
-    });
-  }
-
-  const gDiv = document.createElement('div');
-  gDiv.className = 'ext-gmap';
-  gDiv.textContent = `🗺 在 Google 地圖搜尋「${raw}」`;
-  gDiv.onclick = () => window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(raw)}`, '_blank');
-  box.appendChild(gDiv);
+  renderResults(false);
 
   if (merged.length && (merged.length === 1 || auto)) {
     const p0 = merged[0];
-    gotoPlace(p0.lat, p0.lng, p0.name);
+    gotoPlace(p0.lat, p0.lng, p0.name, p0.addr);
     if (auto) speak('找到' + p0.name + '，請按開始導航');
   }
 }
 
-function gotoPlace(lat, lng, name) {
+function gotoPlace(lat, lng, name, addr = '') {
   $('results').classList.remove('show');
   setFollow(false);
   if (searchPin) searchPin.remove();
@@ -688,7 +774,7 @@ function gotoPlace(lat, lng, name) {
   el.querySelector('.lbl').textContent = '📍 ' + name;
   searchPin = new maplibregl.Marker({element: el}).setLngLat([lng, lat]).addTo(map);
   map.flyTo({center: [lng, lat], zoom: 17, pitch: is3D ? 60 : 0, padding: {top: 0, bottom: 0, left: 0, right: 0}, duration: 1500});
-  showDestCard(name, lat, lng);
+  showDestCard(name, lat, lng, addr);
 }
 
 /* ===== 導航（路線：OSRM 公開伺服器，汽車路線） ===== */
@@ -726,9 +812,12 @@ function stepKeys(s) {
 let navSpeakToken = 0;
 function playBlob(blob) {
   return new Promise(res => {
-    player.onended = res; player.onerror = res;
-    player.src = URL.createObjectURL(blob);
-    player.play().catch(res);
+    const url = URL.createObjectURL(blob);
+    const cleanup = () => { URL.revokeObjectURL(url); res(); };
+    player.onended = cleanup;
+    player.onerror = cleanup;
+    player.src = url;
+    player.play().catch(cleanup);
   });
 }
 async function speakNav(keys, text) {
@@ -745,17 +834,28 @@ async function speakNav(keys, text) {
   }
 }
 
-function showDestCard(name, lat, lng) {
-  dest = {name, lat, lng};
+function showDestCard(name, lat, lng, addr = '') {
+  dest = {name, lat, lng, addr};
   const c = $('navCard'); c.className = 'navcard show'; c.innerHTML = '';
   const t = document.createElement('div'); t.className = 'big'; t.textContent = '📍 ' + name;
+  if (addr) {
+    const sub = document.createElement('div'); sub.className = 'sub'; sub.textContent = addr;
+    c.append(t, sub);
+  } else {
+    c.append(t);
+  }
   const acts = document.createElement('div'); acts.className = 'acts';
   const b1 = document.createElement('button'); b1.textContent = '🧭 開始導航'; b1.onclick = startNav;
+  const bFav = document.createElement('button'); bFav.className = 'fav'; bFav.textContent = '⭐ 存常用';
+  bFav.onclick = () => {
+    const customName = prompt('請確認要儲存的地點名稱：', name);
+    if (customName && customName.trim()) saveFavPlace(customName.trim(), lat, lng, addr || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
+  };
   const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = 'Google 地圖';
   b2.onclick = () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`, '_blank');
   const b3 = document.createElement('button'); b3.className = 'alt'; b3.textContent = '✕';
   b3.onclick = () => { c.className = 'navcard'; if (searchPin) { searchPin.remove(); searchPin = null; } dest = null; };
-  acts.append(b1, b2, b3); c.append(t, acts);
+  acts.append(b1, bFav, b2, b3); c.append(acts);
 }
 
 async function getOrigin() {
@@ -818,7 +918,7 @@ async function startNav() {
     const o = await getOrigin();
     nav = await fetchRoute(o);
     drawRoute();
-    if (navWatchId === null) {
+    if (watchId === null && navWatchId === null) {
       navWatchId = navigator.geolocation.watchPosition(
         p => handleGpsFrame(p.coords),
         () => {},
@@ -844,7 +944,7 @@ async function startNav() {
     renderNav(calcDist(o.lat, o.lng, nextStep.maneuver.location[1], nextStep.maneuver.location[0]));
   } catch (e) {
     alert('找不到路線，或位置／網路有問題，請稍後再試。');
-    showDestCard(dest.name, dest.lat, dest.lng);
+    showDestCard(dest.name, dest.lat, dest.lng, dest.addr);
   }
 }
 
@@ -949,7 +1049,7 @@ function stopNav() {
   if (watchId === null && wakeLock) { wakeLock.release(); wakeLock = null; }
   if (navWatchId !== null) { navigator.geolocation.clearWatch(navWatchId); navWatchId = null; }
   drawRoute();
-  if (dest) showDestCard(dest.name, dest.lat, dest.lng); else $('navCard').className = 'navcard';
+  if (dest) showDestCard(dest.name, dest.lat, dest.lng, dest.addr); else $('navCard').className = 'navcard';
 }
 
 function handleGpsFrame(c) {
@@ -1122,7 +1222,7 @@ async function say(key, minGapMs = 3000) {
   lastSpoken[key] = now;
   const blob = await DB.get(key);
   if (blob) {
-    try { player.src = URL.createObjectURL(blob); await player.play(); } catch (e) {}
+    try { await playBlob(blob); } catch (e) {}
   } else if (localStorage.getItem('gps_tts_on') === '1' && 'speechSynthesis' in window) {
     const s = SLOTS.find(x => x.key === key);
     const u = new SpeechSynthesisUtterance(s.tts); u.lang = 'zh-TW';
@@ -1157,7 +1257,7 @@ async function playSlot(key) {
   unlockAudio();
   const blob = await DB.get(key);
   if (!blob) return;
-  player.src = URL.createObjectURL(blob); player.play().catch(() => {});
+  await playBlob(blob);
 }
 async function delSlot(key) { if (confirm('刪除這段錄音？')) { await DB.del(key); renderSlots(); } }
 
