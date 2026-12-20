@@ -370,7 +370,7 @@ const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.fi
 const ROOM_CODE = "family888";
 const SPEED_LIMIT = 80;
 const TRAIL_MAX = 300;
-const ICON_ROTATE = false; // true：大耳狗跟著行進方向旋轉；false：保持直立
+const ICON_ROTATE = false; // false：大耳狗保持直立（車頭朝螢幕上方）；true：圖標也跟著旋轉
 
 const $ = id => document.getElementById(id);
 const colors = ['#3b82f6','#ef4444','#22c55e','#f59e0b','#a855f7','#06b6d4'];
@@ -919,7 +919,7 @@ function resumeNavFollow() {
       padding: nav ? getNavPadding() : {top: 0, bottom: 0, left: 0, right: 0},
       duration: 650
     };
-    if (carState.heading != null && !isNaN(carState.heading)) opt.bearing = carState.heading;
+    if (nav && carState.heading != null) opt.bearing = carState.heading; // 導航中恢復跟隨時，車頭朝上
     map.easeTo(opt);
   }
 }
@@ -955,13 +955,15 @@ async function startNav() {
     $('nbMute').textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
     setTimeout(() => map.resize(), 100);
     updateCar(o.lat, o.lng, null, true);
-    map.easeTo({
+    const startOpt = {
       center: [o.lng, o.lat],
       zoom: 17.2,
       pitch: is3D ? 65 : 0,
       padding: getNavPadding(),
       duration: 1000
-    });
+    };
+    if (carState.heading != null) startOpt.bearing = carState.heading;
+    map.easeTo(startOpt);
     speakNav(['n_start'], '開始導航，全程' + fmtDist(nav.dist));
     const nextStep = nav.steps[1] || nav.steps[0];
     renderNav(calcDist(o.lat, o.lng, nextStep.maneuver.location[1], nextStep.maneuver.location[0]));
@@ -1039,7 +1041,7 @@ function toggleMute() {
 
 /* ===== 導航車子圖標（大耳狗）：平滑補間移動 + 可選方位旋轉 ===== */
 let navCar = null;
-const carState = {lat: null, lng: null, targetLat: null, targetLng: null, heading: 0, animId: null};
+const carState = {lat: null, lng: null, targetLat: null, targetLng: null, heading: null, animId: null};
 
 function animateCar() {
   if (!navCar || carState.lat == null || carState.targetLat == null) return;
@@ -1064,7 +1066,8 @@ function updateCar(lat, lng, heading, instant = false) {
     const el = document.createElement('div');
     el.style.zIndex = '15';
     el.innerHTML = '<div class="dog-icon"><img src="cinnamoroll.png" alt="大耳狗"></div>';
-    navCar = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat([lng, lat]).addTo(map);
+    // viewport：圖標以螢幕為基準，不會隨地圖旋轉，車頭朝螢幕上方
+    navCar = new maplibregl.Marker({element: el, rotationAlignment: 'viewport', pitchAlignment: 'viewport'}).setLngLat([lng, lat]).addTo(map);
     carState.lat = lat;
     carState.lng = lng;
   }
@@ -1079,9 +1082,8 @@ function updateCar(lat, lng, heading, instant = false) {
     carState.animId = requestAnimationFrame(animateCar);
   }
 
-  if (heading != null && !isNaN(heading)) {
-    carState.heading = heading;
-    if (ICON_ROTATE) navCar.setRotation(heading);
+  if (heading != null && !isNaN(heading) && ICON_ROTATE) {
+    navCar.setRotation(heading);
   }
 }
 
@@ -1098,6 +1100,8 @@ function stopNav() {
   $('recenterBtn').classList.remove('show');
   document.body.classList.remove('navmode');
   removeCar();
+  carState.heading = null;
+  map.easeTo({bearing: 0, duration: 600});
   map.setPadding({top: 0, bottom: 0, left: 0, right: 0});
   setTimeout(() => map.resize(), 100);
   speechSynthesis && speechSynthesis.cancel(); player.pause();
@@ -1119,6 +1123,11 @@ function handleGpsFrame(c) {
   prevGpsPos = {lat, lng};
   lastPos = {lat, lng};
 
+  // 低速（約 3 km/h 以下）時 GPS 方位不穩定，保留上一個方向；第一次取得時一定寫入
+  if (effectiveHeading != null && (kmh > 3 || carState.heading == null)) {
+    carState.heading = effectiveHeading;
+  }
+
   if (nav) {
     updateCar(lat, lng, effectiveHeading, false);
     camCheck(lat, lng, effectiveHeading, kmh);
@@ -1132,9 +1141,7 @@ function handleGpsFrame(c) {
         padding: getNavPadding(),
         duration: 750
       };
-      if (effectiveHeading != null && (kmh > 3 || c.heading != null)) {
-        opt.bearing = effectiveHeading;
-      }
+      if (carState.heading != null) opt.bearing = carState.heading; // 地圖旋轉，車頭朝上
       map.easeTo(opt);
     }
 
@@ -1205,7 +1212,8 @@ function toggle3D() {
   is3D = !is3D;
   $('btn3d').classList.toggle('active', is3D);
   $('btn3d').textContent = is3D ? '3D' : '2D';
-  map.easeTo({pitch: is3D ? (nav ? 65 : 60) : 0, bearing: is3D ? map.getBearing() : 0, duration: 800});
+  const b = (nav && carState.heading != null) ? carState.heading : (is3D ? map.getBearing() : 0);
+  map.easeTo({pitch: is3D ? (nav ? 65 : 60) : 0, bearing: b, duration: 800});
 }
 function toggleFollow() {
   if (!follow) {
