@@ -237,6 +237,25 @@
  body.navmode .exitbar{left:10px!important;right:auto!important;top:auto!important;bottom:76px!important;max-width:50%}
  @media (orientation:portrait){ body.navmode .exitbar{bottom:185px!important} }
 
+ /* 路口放大圖 */
+ .jv{display:none;position:absolute;top:8px;right:60px;bottom:74px;width:48%;z-index:11;flex-direction:column;background:#7cc4f0;border:3px solid #fff;border-radius:14px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.6)}
+ body.navmode .jv.show{display:flex}
+ .jvhd{display:flex;align-items:center;gap:10px;background:#15803d;color:#fff;padding:6px 10px;border-bottom:3px solid #fff}
+ .jvhd .a{width:40px;height:40px;flex:none}.jvhd .a svg{width:100%;height:100%}.jvhd .a div{font-size:32px!important;line-height:40px!important}
+ .jvhd .d{font-size:28px;font-weight:900;white-space:nowrap}
+ .jvhd .n{font-size:24px;font-weight:800;line-height:1.2;flex:1;min-width:0;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+ .jv>svg{flex:1;min-height:0;width:100%;display:block}
+ .jvln{display:flex;justify-content:center;gap:4px;background:#111827;padding:4px}
+ .jvln:empty{display:none}
+ .jvln i{width:34px;height:34px;padding:4px;border-radius:6px;background:#374151;opacity:.45}
+ .jvln i.ok{background:#a21caf;opacity:1}
+ .jvln svg{width:100%;height:100%}
+ body.navmode.jvon .nextlist,body.navmode.jvon .exitbar{display:none!important}
+ @media (orientation:portrait){
+   .jv{top:100px;left:10px;right:10px;width:auto;bottom:auto;height:290px}
+   body.jvon .camsign{top:398px}
+ }
+
  /* 大耳狗圖標（圓形圖片） */
  .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
  .dog-icon img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;pointer-events:none}
@@ -281,6 +300,11 @@
 
     <div class="turn" id="turn"><div class="tarrow" id="tArrow"></div><div><div class="tdist" id="tDist"></div><div class="tname" id="tName"></div></div></div>
     <div class="nextlist" id="nextList"></div>
+    <div class="jv" id="jv" onclick="closeJunction()">
+      <div class="jvhd"><div class="a" id="jvArrow"></div><div class="d" id="jvDist"></div><div class="n" id="jvName"></div></div>
+      <svg id="jvSvg" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice"></svg>
+      <div class="jvln" id="jvLanes"></div>
+    </div>
     <div class="botrow" id="botRow">
       <div class="navbar">
         <div class="nb"><b id="nbNow">--:--</b><small>現在</small></div>
@@ -370,7 +394,7 @@
     <div class="sw"><span>沒錄音時用系統語音代替</span><input type="checkbox" id="ttsOn" onchange="localStorage.setItem('gps_tts_on',this.checked?'1':'0')"></div>
     <div id="slots"></div>
     <div class="hint" style="margin:14px 0 6px"><b>📷 測速照相資料</b>：到 data.gov.tw 搜尋「測速執法設置點」，下載 CSV 後在這裡匯入。資料只存在這支手機。行駛中接近前方測速點時會提醒並顯示速限。</div>
-    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 8px">尚未匯入</div><div class="ops"><button class="pri" onclick="testCam()">▶ 測試測速警示</button></div></div>
+    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 8px">尚未匯入</div><div class="ops"><button class="pri" onclick="testCam()">▶ 測試測速警示</button><button class="pri" onclick="testJunction()">▶ 測試路口放大圖</button></div></div>
     <button class="btn-main" style="padding:12px" onclick="closeVoice()">完成</button>
   </div>
 </div>
@@ -1062,6 +1086,93 @@ function arrowSVG(s) {
   return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M12 2 L3 12 h6 v10 h6 V12 h6 z" fill="#fff"/></svg>`;
 }
 
+/* ===== 路口放大圖：依實際路線與岔路方向畫成立體示意圖 ===== */
+let jvClosed = null, jvTestUntil = 0;
+function hideJunction() { $('jv').classList.remove('show'); document.body.classList.remove('jvon'); }
+function closeJunction() { jvClosed = nav ? nav.steps[nav.next] : null; jvTestUntil = 0; hideJunction(); }
+function needJunction(s, d) {
+  const t = s.maneuver.type, mod = s.maneuver.modifier || 'straight';
+  const ramp = /ramp|fork/.test(t);
+  if (t === 'depart' || t === 'arrive') return false;
+  if (!ramp && !/roundabout|rotary/.test(t) && mod === 'straight') return false;
+  return d <= (ramp ? 600 : 300);
+}
+// 取路線上里程 a～b 之間的點
+function routeSlice(a, b) {
+  const out = [], {coords, cum} = nav;
+  const at = m => {
+    let i = 0; while (i < cum.length - 2 && cum[i + 1] < m) i++;
+    const t = Math.max(0, Math.min(1, (m - cum[i]) / (cum[i + 1] - cum[i] || 1)));
+    return [coords[i][0] + (coords[i + 1][0] - coords[i][0]) * t, coords[i][1] + (coords[i + 1][1] - coords[i][1]) * t];
+  };
+  a = Math.max(0, a); b = Math.min(cum[cum.length - 1], b);
+  out.push(at(a));
+  for (let i = 0; i < coords.length; i++) if (cum[i] > a && cum[i] < b) out.push(coords[i]);
+  out.push(at(b));
+  return out;
+}
+function junctionSVG(path, branches) {   // path、branches：以路口為原點的公尺座標（y 向前）
+  const P = (x, y) => { const z = y + 110; return [200 + 330 * x / z, 10 + 330 * 48 / z]; };
+  const band = (pts, half, fill) => {
+    let h = '';
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1], len = Math.hypot(x2 - x1, y2 - y1);
+      if (!len) continue;
+      const n = Math.ceil(len / 4), ux = (x2 - x1) / len, uy = (y2 - y1) / len, nx = -uy * half, ny = ux * half;
+      for (let k = 0; k < n; k++) {
+        const a = len * k / n - half * .25, b = len * (k + 1) / n + half * .25;
+        const ax = x1 + ux * a, ay = y1 + uy * a, bx = x1 + ux * b, by = y1 + uy * b;
+        if (Math.min(ay, by) - half < -70) continue;
+        h += '<polygon fill="' + fill + '" points="' + [P(ax + nx, ay + ny), P(bx + nx, by + ny), P(bx - nx, by - ny), P(ax - nx, ay - ny)].map(p => p.map(v => v.toFixed(1)).join(',')).join(' ') + '"/>';
+      }
+    }
+    return h;
+  };
+  let h = '<rect y="-100" width="400" height="460" fill="#8ecbf5"/><rect y="55" width="400" height="205" fill="#6fae55"/>';
+  const roads = [...branches, path];
+  for (const r of roads) h += band(r, 9, '#f8fafc');
+  for (const r of roads) h += band(r, 8, '#4b5563');
+  h += band(path, 4.5, '#e619e6');
+  const [x2, y2] = path[path.length - 1];
+  let j = path.length - 2; while (j > 0 && Math.hypot(x2 - path[j][0], y2 - path[j][1]) < 3) j--;
+  const len = Math.hypot(x2 - path[j][0], y2 - path[j][1]) || 1, ux = (x2 - path[j][0]) / len, uy = (y2 - path[j][1]) / len;
+  h += '<polygon fill="#e619e6" stroke="#fff" stroke-width="3" points="' +
+    [P(x2 + ux * 14, y2 + uy * 14), P(x2 - uy * 10, y2 + ux * 10), P(x2 + uy * 10, y2 - ux * 10)].map(p => p.join(',')).join(' ') + '"/>';
+  return h;
+}
+function laneSVG(ind) {
+  const a = {'left': -90, 'slight left': -45, 'sharp left': -135, 'right': 90, 'slight right': 45, 'sharp right': 135, 'uturn': 180}[ind] || 0;
+  return '<svg viewBox="0 0 24 24" style="transform:rotate(' + a + 'deg)"><path d="M12 2 L4 11 h5 v11 h6 V11 h5 z" fill="#fff"/></svg>';
+}
+function openJunction(s, d, path, branches) {
+  const it = (s.intersections || [])[0] || {};
+  $('jvArrow').innerHTML = arrowSVG(s);
+  $('jvDist').textContent = fmtDist(d);
+  $('jvName').textContent = [s.exits ? '出口' + s.exits : '', s.name || stepText(s), s.destinations ? '往 ' + s.destinations : ''].filter(Boolean).join(' ');
+  $('jvLanes').innerHTML = (it.lanes || []).map(l => '<i class="' + (l.valid ? 'ok' : '') + '">' + laneSVG(l.valid_indication || l.indications[0]) + '</i>').join('');
+  $('jvSvg').innerHTML = junctionSVG(path, branches);
+  $('jv').classList.add('show'); document.body.classList.add('jvon');
+}
+function showJunction(s, d) {
+  if (Date.now() < jvTestUntil) return;
+  if (s === jvClosed || !needJunction(s, d)) { hideJunction(); return; }
+  const [ox, oy] = s.maneuver.location, hd = (s.maneuver.bearing_before || 0) * Math.PI / 180;
+  const kx = 111320 * Math.cos(oy * Math.PI / 180), ky = 110540;
+  const local = ([x, y]) => { const e = (x - ox) * kx, n = (y - oy) * ky; return [e * Math.cos(hd) - n * Math.sin(hd), e * Math.sin(hd) + n * Math.cos(hd)]; };
+  const it = (s.intersections || [])[0] || {};
+  const branches = (it.bearings || []).map(b => { const r = b * Math.PI / 180 - hd; return [[0, 0], [Math.sin(r) * 120, Math.cos(r) * 120]]; });
+  openJunction(s, d, routeSlice(s.at - 70, s.at + 40).map(local), branches);
+}
+function testJunction() {
+  closeVoice();
+  if (!nav) document.body.classList.add('navmode');
+  jvTestUntil = Date.now() + 8000;
+  openJunction({name: '南港系統交流道', destinations: '汐止', maneuver: {type: 'off ramp', modifier: 'slight right'},
+    intersections: [{lanes: [{valid: false, indications: ['straight']}, {valid: false, indications: ['straight']}, {valid: true, indications: ['slight right']}]}]},
+    600, [[0, -70], [0, 0], [14, 25], [38, 55]], [[[0, -70], [0, 160]]]);
+  setTimeout(() => { jvTestUntil = 0; hideJunction(); if (!nav) document.body.classList.remove('navmode'); }, 8000);
+}
+
 /* 右側清單：目前轉彎（左上角已顯示）之後的兩個行程，距離為累加估算 */
 function renderNextList(d) {
   const box = $('nextList');
@@ -1109,6 +1220,7 @@ function renderNav(d) {
   const cur = nav.steps[Math.max(0, nav.next - 1)];
   $('roadPill').textContent = (cur && cur.name) || '';
   renderNextList(d);
+  showJunction(s, d);
 }
 
 function toggleMute() {
@@ -1177,6 +1289,7 @@ function stopNav() {
   $('hudEta').textContent = '';
   $('nextList').innerHTML = '';
   $('recenterBtn').classList.remove('show');
+  hideJunction(); jvTestUntil = 0;
   document.body.classList.remove('navmode');
   removeCar();
   carState.heading = null;
@@ -1809,14 +1922,26 @@ async function importCams(input) {
   input.value = '';
 }
 async function clearCams() { await DB.del('cams'); cams = []; updateCamStatus(); }
-function updateCamStatus() { $('camStatus').textContent = cams.length ? '已匯入 ' + cams.length + ' 個測速點' : '尚未匯入（沒有資料就不會有實際警示）'; }
-DB.get('cams').then(async a => {
-  if (Array.isArray(a) && a.length) cams = a;
-  else {  // 手機沒有資料時，自動讀取網站上的 cameras.csv
-    try { const r = await fetch('cameras.csv'); if (r.ok) cams = parseCams(await r.arrayBuffer()); } catch (e) {}
+function updateCamStatus() { $('camStatus').textContent = cams.length ? '已載入 ' + cams.length + ' 個測速點' + (Number(localStorage.getItem('gps_cam_time')) ? '（自動更新：' + new Date(Number(localStorage.getItem('gps_cam_time'))).toLocaleDateString('zh-TW') + '）' : '') : '尚未匯入（沒有資料就不會有實際警示）'; }
+// 每天自動更新：先讀網站上的 cameras.csv，讀不到再直接向警政署下載
+const CAM_URLS = ['cameras.csv', 'https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/EA5E6FCD-B82D-43B7-A5CF-E9893253187E/resource/9FC3D995-8F1D-4BC8-B1F1-3BAA7848C699/download'];
+async function updateCams() {
+  if (cams.length && Date.now() - Number(localStorage.getItem('gps_cam_time') || 0) < 86400000) return;
+  for (const url of CAM_URLS) {
+    try {
+      const r = await fetch(url, {cache: 'no-store'});
+      if (!r.ok) continue;
+      const list = parseCams(await r.arrayBuffer());
+      if (list.length < 500) continue;      // 資料明顯不完整就不覆蓋
+      cams = list; await DB.set('cams', list);
+      localStorage.setItem('gps_cam_time', Date.now());
+      break;
+    } catch (e) {}
   }
   updateCamStatus();
-});
+}
+DB.get('cams').then(a => { if (Array.isArray(a)) cams = a; updateCamStatus(); updateCams(); });
+setInterval(updateCams, 3600000);
 
 /* ===== 迷你模式 ===== */
 function togglePanel() {
