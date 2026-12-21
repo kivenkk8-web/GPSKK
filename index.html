@@ -261,6 +261,12 @@
  .results .item>div{flex:1;min-width:0}
  .results .item b{font-size:15px}
 
+ .modes{display:flex;gap:6px;margin-top:8px}
+ .navcard .modes button{flex:1;padding:6px 2px;background:#334155;font-size:14px;line-height:1.3;white-space:nowrap}
+ .navcard .modes button.on{background:#2563eb;box-shadow:0 0 0 2px #93c5fd inset}
+ .truck{display:flex;gap:10px;align-items:center;margin-top:8px;font-size:13px}
+ .truck input{width:70px;padding:5px 6px;font-size:14px}
+
  /* 大耳狗圖標（圓形圖片） */
  .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
  .dog-icon img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;pointer-events:none}
@@ -957,7 +963,33 @@ function gotoPlace(lat, lng, name, addr = '') {
   showDestCard(name, lat, lng, addr);
 }
 
-/* ===== 導航（路線：OSRM 公開伺服器，汽車路線） ===== */
+/* ===== 導航（汽車：OSRM；步行／腳踏車／機車／大貨車：FOSSGIS Valhalla） ===== */
+const MODES = {
+  foot:  {label: '🚶步行',   costing: 'pedestrian',    gmap: 'walking'},
+  bike:  {label: '🚲腳踏車', costing: 'bicycle',       gmap: 'bicycling'},
+  moto:  {label: '🛵機車',   costing: 'motor_scooter', gmap: 'two-wheeler'},
+  car:   {label: '🚗汽車',   costing: 'auto',          gmap: 'driving'},
+  truck: {label: '🚚大貨車', costing: 'truck',         gmap: 'driving'}
+};
+let travelMode = MODES[localStorage.getItem('gps_mode')] ? localStorage.getItem('gps_mode') : 'car';
+const truckNum = (key, def) => Number(localStorage.getItem(key)) > 0 ? Number(localStorage.getItem(key)) : def;
+function decodePolyline6(str) {
+  const out = []; let i = 0, lat = 0, lng = 0;
+  const next = () => { let r = 0, sh = 0, b; do { b = str.charCodeAt(i++) - 63; r |= (b & 31) << sh; sh += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; };
+  while (i < str.length) { lat += next(); lng += next(); out.push([lng / 1e6, lat / 1e6]); }
+  return out;
+}
+async function requestRoute(o) {
+  if (travelMode === 'car') {
+    return (await fetch(`https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`)).json();
+  }
+  const costing = MODES[travelMode].costing;
+  const body = {locations: [{lat: o.lat, lon: o.lng}, {lat: dest.lat, lon: dest.lng}], costing,
+                format: 'osrm', shape_format: 'geojson', turn_lanes: true};
+  if (travelMode === 'moto') body.costing_options = {motor_scooter: {top_speed: 60, use_primary: 0.8}};
+  if (travelMode === 'truck') body.costing_options = {truck: {height: truckNum('gps_truck_h', 3.8), weight: truckNum('gps_truck_w', 15), width: 2.5, length: 11}};
+  return (await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)))).json();
+}
 let dest = null, nav = null, navWatchId = null;
 
 function speak(t) {
@@ -1032,10 +1064,28 @@ function showDestCard(name, lat, lng, addr = '') {
     if (customName && customName.trim()) saveFavPlace(customName.trim(), lat, lng, addr || `${lat.toFixed(5)}, ${lng.toFixed(5)}`);
   };
   const b2 = document.createElement('button'); b2.className = 'alt'; b2.textContent = 'Google 地圖';
-  b2.onclick = () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=driving`, '_blank');
+  b2.onclick = () => window.open(`https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}&travelmode=${MODES[travelMode].gmap}`, '_blank');
   const b3 = document.createElement('button'); b3.className = 'alt'; b3.textContent = '✕';
   b3.onclick = () => { c.className = 'navcard'; if (searchPin) { searchPin.remove(); searchPin = null; } dest = null; };
-  acts.append(b1, bFav, b2, b3); c.append(acts);
+  acts.append(b1, bFav, b2, b3);
+  const modes = document.createElement('div'); modes.className = 'modes';
+  for (const [key, m] of Object.entries(MODES)) {
+    const b = document.createElement('button'); b.textContent = m.label; b.className = key === travelMode ? 'on' : '';
+    b.onclick = () => { travelMode = key; localStorage.setItem('gps_mode', key); showDestCard(name, lat, lng, addr); };
+    modes.append(b);
+  }
+  c.append(modes);
+  if (travelMode === 'truck') {
+    const row = document.createElement('div'); row.className = 'truck';
+    for (const [text, key, def] of [['車高(公尺)', 'gps_truck_h', 3.8], ['總重(噸)', 'gps_truck_w', 15]]) {
+      const lab = document.createElement('label'); lab.textContent = text + ' ';
+      const inp = document.createElement('input'); inp.type = 'number'; inp.step = '0.1'; inp.value = truckNum(key, def);
+      inp.onchange = () => localStorage.setItem(key, inp.value);
+      lab.append(inp); row.append(lab);
+    }
+    c.append(row);
+  }
+  c.append(acts);
 }
 
 async function getOrigin() {
@@ -1044,11 +1094,11 @@ async function getOrigin() {
     p => res({lat: p.coords.latitude, lng: p.coords.longitude}), rej, {enableHighAccuracy: true, timeout: 15000}));
 }
 async function fetchRoute(o) {
-  const url = `https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`;
-  const j = await (await fetch(url)).json();
+  const j = await requestRoute(o);
   if (j.code !== 'Ok' || !j.routes.length) throw new Error('no route');
   const r = j.routes[0];
-  const coords = r.geometry.coordinates, steps = r.legs.flatMap(l => l.steps);
+  const coords = typeof r.geometry === 'string' ? decodePolyline6(r.geometry) : r.geometry.coordinates;
+  const steps = r.legs.flatMap(l => l.steps);
   // cum[i]：路線起點到第 i 個座標的距離；s.at：每個轉彎點在路線上的里程
   const cum = [0];
   for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + calcDist(coords[i - 1][1], coords[i - 1][0], coords[i][1], coords[i][0]));
@@ -1063,7 +1113,7 @@ async function fetchRoute(o) {
     }
     k = best; s.at = cum[k];
   }
-  return {coords, steps, cum, seg: 0, done: 0, pt: coords[0], dist: r.distance, dur: r.duration,
+  return {mode: travelMode, coords, steps, cum, seg: 0, done: 0, pt: coords[0], dist: r.distance, dur: r.duration,
           next: 1, f500: false, f250: false, f60: false, last: 0, lastReroute: Date.now()};
 }
 // 把目前位置投影到路線上，回傳離路線的距離（公尺）並更新已走里程
@@ -1135,11 +1185,15 @@ async function startNav() {
   if (!fsEl()) enterFull();
   if (!dest) return;
   if (!navigator.geolocation) { alert('瀏覽器不支援 GPS'); return; }
-  const btn = $('navCard').querySelector('button'); btn.disabled = true; btn.textContent = '規劃路線中…';
+  const btn = $('navCard').querySelector('.acts button'); btn.disabled = true; btn.textContent = '規劃路線中…';
   try {
     const o = await getOrigin();
     nav = await fetchRoute(o);
     drawRoute();
+    if (['foot', 'bike', 'moto'].includes(nav.mode) && nav.steps.some(s => (s.intersections || []).some(i => (i.classes || []).includes('motorway')))) {
+      alert('注意：這條路線含有國道／高速公路路段，' + MODES[nav.mode].label + '不可行駛，請勿依此路線上路。');
+      nav = null; drawRoute(); showDestCard(dest.name, dest.lat, dest.lng, dest.addr); return;
+    }
     if (watchId === null && navWatchId === null) {
       navWatchId = navigator.geolocation.watchPosition(
         p => handleGpsFrame(p.coords),
@@ -1167,7 +1221,7 @@ async function startNav() {
     const nextStep = nav.steps[1] || nav.steps[0];
     renderNav(calcDist(o.lat, o.lng, nextStep.maneuver.location[1], nextStep.maneuver.location[0]));
   } catch (e) {
-    alert('找不到路線，或位置／網路有問題，請稍後再試。');
+    alert('找不到' + MODES[travelMode].label + '路線，或位置／網路有問題，請稍後再試。');
     showDestCard(dest.name, dest.lat, dest.lng, dest.addr);
   }
 }
@@ -1191,7 +1245,7 @@ function needJunction(s, d) {
   const ramp = /ramp|fork/.test(t);
   if (t === 'depart' || t === 'arrive') return false;
   if (!ramp && !/roundabout|rotary/.test(t) && mod === 'straight') return false;
-  return d <= (ramp ? 600 : 300);
+  return d <= (nav && (nav.mode === 'foot' || nav.mode === 'bike') ? 60 : ramp ? 600 : 300);
 }
 // 取路線上里程 a～b 之間的點
 function routeSlice(a, b) {
@@ -1955,7 +2009,7 @@ function camCheck(lat, lng, heading, kmh) {
   if (now < camTestUntil) return;
   const bar = $('camBar');
   hudLimit = null;
-  if (!cams.length || hd == null || kmh < 15) { bar.classList.remove('show'); return; }
+  if (!cams.length || hd == null || kmh < 15 || (nav && (nav.mode === 'foot' || nav.mode === 'bike'))) { bar.classList.remove('show'); return; }
   let best = null;
   for (let i = 0; i < cams.length; i++) {
     const c = cams[i];
