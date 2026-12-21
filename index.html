@@ -209,22 +209,33 @@
    body.navmode .recenter-btn{bottom:130px}
  }
 
- /* 右側後續三個行程清單 */
- .nextlist{display:none;position:absolute;top:60px;right:10px;z-index:8;width:34%;max-width:260px;flex-direction:column;gap:6px}
+ /* 右側後續兩個行程清單（大字） */
+ .nextlist{display:none;position:absolute;top:10px;right:10px;z-index:8;width:40%;max-width:330px;flex-direction:column;gap:6px}
  body.navmode .nextlist{display:flex}
- .nxt{display:flex;align-items:center;gap:8px;background:linear-gradient(#2e9e4f,#1d7a3a);border:1px solid #14532d;border-radius:12px;padding:8px 10px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
- .nxt .ico{width:28px;height:28px;flex:none}
+ .nxt{display:flex;align-items:center;gap:10px;background:linear-gradient(#2e9e4f,#1d7a3a);border:2px solid #14532d;border-radius:14px;padding:5px 12px;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.45)}
+ .nxt .ico{width:42px;height:42px;flex:none}
  .nxt .ico svg{width:100%;height:100%}
- .nxt .ico div{font-size:22px;line-height:28px;text-align:center}
+ .nxt .ico div{font-size:34px!important;line-height:42px!important;text-align:center}
  .nxt .txt{flex:1;min-width:0}
- .nxt .nm{font-size:14px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
- .nxt .ds{font-size:12px;opacity:.9}
- .nxt .go{font-size:18px;opacity:.85}
- @media (max-height:600px){
-   .nextlist{top:50px}
-   .nxt{padding:5px 8px}
-   .nxt .nm{font-size:12px}
+ .nxt .nm{font-size:25px;line-height:1.25;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .nxt .ds{font-size:23px;line-height:1.2;font-weight:700}
+ @media (orientation:portrait){
+   .nextlist{top:140px;width:66%}
+   .nxt .nm{font-size:22px}
+   .nxt .ds{font-size:20px}
  }
+
+ /* 測速照相警示：警示圖案＋速限標誌 */
+ .camsign{display:none;position:absolute;left:10px;top:108px;z-index:9;align-items:center;gap:12px;background:rgba(127,29,29,.95);border:3px solid #fff;border-radius:18px;padding:8px 14px;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.6)}
+ .camsign.show{display:flex}
+ .camsign.over{animation:pulse .6s infinite}
+ .camsign svg{width:66px;height:60px;flex:none}
+ .camsign .sign{width:74px;height:74px;flex:none;border-radius:50%;border:9px solid #dc2626;background:#fff;color:#111;font-size:30px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 0 0 2px #fff}
+ .camsign .cd{font-size:28px;font-weight:900;line-height:1.1;white-space:nowrap}
+ .camsign .ct{font-size:15px;font-weight:700}
+ @media (orientation:portrait){ .camsign{top:300px} }
+ body.navmode .exitbar{left:10px!important;right:auto!important;top:auto!important;bottom:76px!important;max-width:50%}
+ @media (orientation:portrait){ body.navmode .exitbar{bottom:185px!important} }
 
  /* 大耳狗圖標（圓形圖片） */
  .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
@@ -263,7 +274,7 @@
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
     </div>
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
-    <div class="cambar" id="camBar"></div>
+    <div class="camsign" id="camBar"></div>
     <div class="exitbar" id="exitBar"></div>
 
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
@@ -359,7 +370,7 @@
     <div class="sw"><span>沒錄音時用系統語音代替</span><input type="checkbox" id="ttsOn" onchange="localStorage.setItem('gps_tts_on',this.checked?'1':'0')"></div>
     <div id="slots"></div>
     <div class="hint" style="margin:14px 0 6px"><b>📷 測速照相資料</b>：到 data.gov.tw 搜尋「測速執法設置點」，下載 CSV 後在這裡匯入。資料只存在這支手機。行駛中接近前方測速點時會提醒並顯示速限。</div>
-    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 0">尚未匯入</div></div>
+    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 8px">尚未匯入</div><div class="ops"><button class="pri" onclick="testCam()">▶ 測試測速警示</button></div></div>
     <button class="btn-main" style="padding:12px" onclick="closeVoice()">完成</button>
   </div>
 </div>
@@ -474,6 +485,7 @@ async function connectBluetooth() {
     });
     btDevice = device;
     btDevice.addEventListener('gattserverdisconnected', onBtDisconnected);
+    localStorage.setItem('gps_bt_id', device.id);
     $('btStatus').textContent = `正在連線至 ${device.name || '藍牙裝置'}…`;
     if (device.gatt) {
       btServer = await device.gatt.connect();
@@ -489,7 +501,30 @@ async function connectBluetooth() {
   }
 }
 
+// 重新連上已授權過的裝置（不需再跳選擇視窗）
+async function reconnectBt(device, tries = 5) {
+  for (let i = 0; i < tries && btDevice === device; i++) {
+    try {
+      btServer = await device.gatt.connect();
+      updateBtUI(true, device.name || 'BLE 藍牙裝置', device.id);
+      return;
+    } catch (e) { await new Promise(r => setTimeout(r, 3000)); }
+  }
+}
+async function autoConnectBt() {
+  const id = localStorage.getItem('gps_bt_id');
+  if (!id || !navigator.bluetooth || !navigator.bluetooth.getDevices) return;  // 瀏覽器不支援就略過
+  try {
+    const device = (await navigator.bluetooth.getDevices()).find(d => d.id === id);
+    if (!device) return;
+    btDevice = device;
+    device.addEventListener('gattserverdisconnected', onBtDisconnected);
+    reconnectBt(device);
+  } catch (e) {}
+}
+
 function disconnectBluetooth() {
+  localStorage.removeItem('gps_bt_id');
   if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
     btDevice.gatt.disconnect();
   }
@@ -499,6 +534,8 @@ function disconnectBluetooth() {
 }
 
 function onBtDisconnected() {
+  if (!btDevice) return;               // 使用者自己中斷的，不重連
+  reconnectBt(btDevice);
   updateBtUI(false);
   $('btStatus').textContent = '⚠ 藍牙裝置已中斷連線';
   speak('藍牙已中斷連線');
@@ -891,13 +928,55 @@ async function fetchRoute(o) {
   const j = await (await fetch(url)).json();
   if (j.code !== 'Ok' || !j.routes.length) throw new Error('no route');
   const r = j.routes[0];
-  return {coords: r.geometry.coordinates, steps: r.legs.flatMap(l => l.steps), dist: r.distance, dur: r.duration,
+  const coords = r.geometry.coordinates, steps = r.legs.flatMap(l => l.steps);
+  // cum[i]：路線起點到第 i 個座標的距離；s.at：每個轉彎點在路線上的里程
+  const cum = [0];
+  for (let i = 1; i < coords.length; i++) cum.push(cum[i - 1] + calcDist(coords[i - 1][1], coords[i - 1][0], coords[i][1], coords[i][0]));
+  let k = 0;
+  for (const s of steps) {
+    const [x, y] = s.maneuver.location;
+    let best = k, bd = Infinity;
+    for (let i = k; i < coords.length; i++) {
+      const d = calcDist(y, x, coords[i][1], coords[i][0]);
+      if (d < bd) { bd = d; best = i; }
+      if (bd < 1) break;
+    }
+    k = best; s.at = cum[k];
+  }
+  return {coords, steps, cum, seg: 0, done: 0, pt: coords[0], dist: r.distance, dur: r.duration,
           next: 1, f500: false, f250: false, f60: false, last: 0, lastReroute: Date.now()};
+}
+// 把目前位置投影到路線上，回傳離路線的距離（公尺）並更新已走里程
+function trackRoute(lat, lng) {
+  const c = nav.coords, kx = 111320 * Math.cos(lat * Math.PI / 180), ky = 110540;
+  const scan = limit => {
+    let best = null;
+    for (let i = nav.seg; i < c.length - 1; i++) {
+      if (nav.cum[i] - nav.done > limit) break;
+      const ax = (c[i][0] - lng) * kx, ay = (c[i][1] - lat) * ky;
+      const dx = (c[i + 1][0] - c[i][0]) * kx, dy = (c[i + 1][1] - c[i][1]) * ky;
+      const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1)));
+      const d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (!best || d < best.d) best = {d, i, t};
+    }
+    return best;
+  };
+  let b = scan(250);                       // 先找前方 250 公尺，避免跳到折返路段
+  if (!b || b.d > 50) { const far = scan(Infinity); if (far && far.d < 25) b = far; }  // 訊號中斷後追上
+  if (!b) return Infinity;
+  if (b.d <= 50) {
+    const i = b.i, done = nav.cum[i] + (nav.cum[i + 1] - nav.cum[i]) * b.t;
+    if (done >= nav.done) {
+      nav.seg = i; nav.done = done;
+      nav.pt = [c[i][0] + (c[i + 1][0] - c[i][0]) * b.t, c[i][1] + (c[i + 1][1] - c[i][1]) * b.t];
+    }
+  }
+  return b.d;
 }
 function drawRoute() {
   if (!mapReady) return;
   map.getSource('route').setData(nav
-    ? {type: 'Feature', geometry: {type: 'LineString', coordinates: nav.coords}, properties: {}}
+    ? {type: 'Feature', geometry: {type: 'LineString', coordinates: [nav.pt, ...nav.coords.slice(nav.seg + 1)]}, properties: {}}
     : {type: 'FeatureCollection', features: []});
 }
 
@@ -983,14 +1062,14 @@ function arrowSVG(s) {
   return `<svg viewBox="0 0 24 24" style="transform:rotate(${a}deg)"><path d="M12 2 L3 12 h6 v10 h6 V12 h6 z" fill="#fff"/></svg>`;
 }
 
-/* 右側「後續三個行程」清單：從目前轉彎點往後取 3 個行程，距離為累加估算 */
+/* 右側清單：目前轉彎（左上角已顯示）之後的兩個行程，距離為累加估算 */
 function renderNextList(d) {
   const box = $('nextList');
   if (!nav) { box.innerHTML = ''; return; }
   let acc = d;
   const items = [];
-  for (let i = nav.next; i < nav.steps.length && items.length < 3; i++) {
-    if (i > nav.next) acc += nav.steps[i - 1].distance || 0;
+  for (let i = nav.next + 1; i < nav.steps.length && items.length < 2; i++) {
+    acc += nav.steps[i - 1].distance || 0;
     items.push({s: nav.steps[i], dist: acc});
   }
   box.innerHTML = '';
@@ -1145,18 +1224,19 @@ function handleGpsFrame(c) {
       map.easeTo(opt);
     }
 
+    const off = trackRoute(lat, lng);
+    drawRoute();                       // 走過的路線立即消失
     const now = Date.now();
     if (now - nav.last >= 500) {
       nav.last = now;
-      let s = nav.steps[nav.next];
-      let d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
-      if (s.maneuver.type === 'arrive' && d < 30) {
-        speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
-      }
-      if (d < 25 && nav.next < nav.steps.length - 1) {
+      // 通過轉彎點就馬上換下一個
+      while (nav.next < nav.steps.length - 1 && nav.steps[nav.next].at - nav.done < 15) {
         nav.next++; nav.f500 = false; nav.f250 = false; nav.f60 = false;
-        s = nav.steps[nav.next];
-        d = calcDist(lat, lng, s.maneuver.location[1], s.maneuver.location[0]);
+      }
+      const s = nav.steps[nav.next];
+      const d = Math.max(0, s.at - nav.done);
+      if (s.maneuver.type === 'arrive' && d < 30 && off < 50) {
+        speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
       }
       if (!nav.f500 && d <= 550 && d > 320) {
         nav.f500 = true; speakNav(['n_ahead', 'n_d500', ...stepKeys(s)], '前方約五百公尺，' + stepText(s));
@@ -1166,9 +1246,7 @@ function handleGpsFrame(c) {
         nav.f500 = nav.f250 = nav.f60 = true; speakNav(stepKeys(s), stepText(s));
       }
 
-      let min = Infinity;
-      for (const p of nav.coords) { const dd = calcDist(lat, lng, p[1], p[0]); if (dd < min) min = dd; }
-      if (min > 60 && c.accuracy < 60 && now - nav.lastReroute > 20000) {
+      if (off > 60 && c.accuracy < 60 && now - nav.lastReroute > 20000) {
         nav.lastReroute = now;
         fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃'); }).catch(() => {});
       }
@@ -1529,6 +1607,7 @@ function exportCSV() {
 
 syncFamily();
 setInterval(syncFamily, 5000);
+autoConnectBt();
 
 /* ===== 全螢幕 ===== */
 function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
@@ -1639,6 +1718,21 @@ function bearingTo(lat1, lon1, lat2, lon2) {
   const x = Math.cos(lat1 * r) * Math.sin(lat2 * r) - Math.sin(lat1 * r) * Math.cos(lat2 * r) * Math.cos((lon2 - lon1) * r);
   return (Math.atan2(y, x) / r + 360) % 360;
 }
+const CAM_ICON = '<svg viewBox="0 0 66 60"><path d="M33 3 L63 56 H3 Z" fill="#facc15" stroke="#111" stroke-width="4" stroke-linejoin="round"/><rect x="18" y="31" width="30" height="18" rx="3" fill="#111"/><rect x="24" y="27" width="10" height="5" fill="#111"/><circle cx="33" cy="40" r="6" fill="#facc15"/><circle cx="33" cy="40" r="3" fill="#111"/></svg>';
+let camTestUntil = 0;
+function showCamSign(dist, limit, over) {
+  const bar = $('camBar');
+  bar.innerHTML = CAM_ICON + (limit ? '<div class="sign">' + limit + '</div>' : '') +
+    '<div><div class="ct">前方測速照相</div><div class="cd">' + Math.round(dist / 10) * 10 + ' 公尺</div></div>';
+  bar.classList.add('show'); bar.classList.toggle('over', !!over);
+}
+function testCam() {
+  closeVoice(); unlockAudio();
+  camTestUntil = Date.now() + 8000;
+  showCamSign(300, 50, true);
+  speakNav(['cam'], '前方有測速照相，速限50');
+  setTimeout(() => { camTestUntil = 0; $('camBar').classList.remove('show'); }, 8000);
+}
 function camCheck(lat, lng, heading, kmh) {
   const now = Date.now();
   if (now - camLast < 1000) return;
@@ -1647,6 +1741,7 @@ function camCheck(lat, lng, heading, kmh) {
   if (hd == null && camPrev && calcDist(camPrev.lat, camPrev.lng, lat, lng) > 5) hd = bearingTo(camPrev.lat, camPrev.lng, lat, lng);
   camPrev = {lat, lng};
   juncCheck(lat, lng, hd, kmh);
+  if (now < camTestUntil) return;
   const bar = $('camBar');
   hudLimit = null;
   if (!cams.length || hd == null || kmh < 15) { bar.classList.remove('show'); return; }
@@ -1664,8 +1759,7 @@ function camCheck(lat, lng, heading, kmh) {
   const lim = best.c.limit;
   hudLimit = lim || null;
   const over = lim && kmh > lim + 3;
-  bar.textContent = `📷 前方 ${Math.round(best.d / 10) * 10} 公尺 測速照相${lim ? '・限速 ' + lim : ''}`;
-  bar.classList.add('show'); bar.classList.toggle('over', !!over);
+  showCamSign(best.d, lim, over);
   if (best.d <= 700 && (!camSeen[best.i] || now - camSeen[best.i] > 300000)) {
     camSeen[best.i] = now;
     speakNav(['cam'], '前方有測速照相' + (lim ? '，速限' + lim : ''));
@@ -1684,36 +1778,45 @@ function parseCSV(t) {
   if (cur || row.length) { row.push(cur); rows.push(row); }
   return rows;
 }
+function parseCams(buf) {
+  let t = new TextDecoder('utf-8').decode(buf);
+  if (t.includes('\uFFFD')) t = new TextDecoder('big5').decode(buf);
+  t = t.replace(/^\uFEFF/, '');
+  const rows = parseCSV(t);
+  const head = rows[0].map(s => s.trim());
+  const find = re => head.findIndex(h => re.test(h));
+  const iLon = find(/longitude|經度|^lon|^lng/i), iLat = find(/latitude|緯度|^lat/i);
+  const iLim = find(/limit|速限|限速/i), iAdr = find(/address|設置地點|地址|地點/i);
+  if (iLon < 0 || iLat < 0) throw new Error('找不到經緯度欄位');
+  const out = [];
+  for (const r of rows.slice(1)) {
+    let lat = parseFloat(r[iLat]), lng = parseFloat(r[iLon]);
+    if (lat > 100 && lng < 100) [lat, lng] = [lng, lat];
+    if (!(lat > 20 && lat < 27 && lng > 117 && lng < 123)) continue;
+    const lim = iLim >= 0 ? parseInt(r[iLim]) : NaN;
+    out.push({lat, lng, limit: lim > 0 && lim < 130 ? lim : null, addr: iAdr >= 0 ? (r[iAdr] || '').trim() : ''});
+  }
+  if (!out.length) throw new Error('沒有有效的座標資料');
+  return out;
+}
 async function importCams(input) {
   const f = input.files[0]; if (!f) return;
   try {
-    const buf = await f.arrayBuffer();
-    let t = new TextDecoder('utf-8').decode(buf);
-    if (t.includes('\uFFFD')) t = new TextDecoder('big5').decode(buf);
-    t = t.replace(/^\uFEFF/, '');
-    const rows = parseCSV(t);
-    const head = rows[0].map(s => s.trim());
-    const find = re => head.findIndex(h => re.test(h));
-    const iLon = find(/longitude|經度|^lon|^lng/i), iLat = find(/latitude|緯度|^lat/i);
-    const iLim = find(/limit|速限|限速/i), iAdr = find(/address|設置地點|地址|地點/i);
-    if (iLon < 0 || iLat < 0) throw new Error('找不到經緯度欄位');
-    const out = [];
-    for (const r of rows.slice(1)) {
-      let lat = parseFloat(r[iLat]), lng = parseFloat(r[iLon]);
-      if (lat > 100 && lng < 100) [lat, lng] = [lng, lat];
-      if (!(lat > 20 && lat < 27 && lng > 117 && lng < 123)) continue;
-      const lim = iLim >= 0 ? parseInt(r[iLim]) : NaN;
-      out.push({lat, lng, limit: lim > 0 && lim < 130 ? lim : null, addr: iAdr >= 0 ? (r[iAdr] || '').trim() : ''});
-    }
-    if (!out.length) throw new Error('沒有有效的座標資料');
+    const out = parseCams(await f.arrayBuffer());
     await DB.set('cams', out); cams = out; updateCamStatus();
     alert('已匯入 ' + out.length + ' 個測速點');
   } catch (e) { alert('匯入失敗：' + e.message); }
   input.value = '';
 }
 async function clearCams() { await DB.del('cams'); cams = []; updateCamStatus(); }
-function updateCamStatus() { $('camStatus').textContent = cams.length ? '已匯入 ' + cams.length + ' 個測速點' : '尚未匯入'; }
-DB.get('cams').then(a => { if (Array.isArray(a)) cams = a; updateCamStatus(); });
+function updateCamStatus() { $('camStatus').textContent = cams.length ? '已匯入 ' + cams.length + ' 個測速點' : '尚未匯入（沒有資料就不會有實際警示）'; }
+DB.get('cams').then(async a => {
+  if (Array.isArray(a) && a.length) cams = a;
+  else {  // 手機沒有資料時，自動讀取網站上的 cameras.csv
+    try { const r = await fetch('cameras.csv'); if (r.ok) cams = parseCams(await r.arrayBuffer()); } catch (e) {}
+  }
+  updateCamStatus();
+});
 
 /* ===== 迷你模式 ===== */
 function togglePanel() {
