@@ -1,0 +1,30 @@
+name: 更新測速照相資料
+on:
+  schedule:
+    - cron: '17 20 * * *'   # 台灣時間每天 04:17
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: 下載警政署測速執法設置點
+        run: |
+          curl -fsSL --retry 3 -o new.csv "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/EA5E6FCD-B82D-43B7-A5CF-E9893253187E/resource/9FC3D995-8F1D-4BC8-B1F1-3BAA7848C699/download"
+          head -1 new.csv | grep -q Longitude
+          test "$(wc -l < new.csv)" -gt 500
+          mv new.csv cameras.csv
+      - name: 有變動才提交並重新發布
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git add cameras.csv
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email github-actions@users.noreply.github.com
+          git commit -m "更新測速照相資料"
+          git push
+          gh api -X POST "repos/$GITHUB_REPOSITORY/pages/builds" || true
