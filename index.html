@@ -256,6 +256,11 @@
    body.jvon .camsign{top:398px}
  }
 
+ .results .sec{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;font-size:13px;font-weight:800;color:#fbbf24;background:#0f172a}
+ .results .sec button,.results .item .del{background:#334155;border:0;color:#fff;border-radius:8px;padding:5px 10px;font-size:12px;flex:none}
+ .results .item>div{flex:1;min-width:0}
+ .results .item b{font-size:15px}
+
  /* 大耳狗圖標（圓形圖片） */
  .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
  .dog-icon img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;pointer-events:none}
@@ -276,7 +281,8 @@
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
-        <input id="q" placeholder="搜尋地點" onkeydown="if(event.key==='Enter')doSearch()">
+        <input id="q" placeholder="搜尋地點" autocomplete="off" onkeydown="if(event.key==='Enter'){this.blur();doSearch()}" oninput="onType()" onfocus="onType()">
+        <button id="favBtn" onclick="toggleSaved()" style="background:#b45309;padding:0 14px">⭐</button>
         <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
       </div>
@@ -288,6 +294,7 @@
     <div class="layer-pop" id="layerPop">
       <div class="hd">底圖</div>
       <label><input type="radio" name="base" value="street" onchange="setBase(this.value)"> 3D 街景（建築立體）</label>
+      <label><input type="radio" name="base" value="emap" onchange="setBase(this.value)"> 台灣電子地圖（全中文）</label>
       <label><input type="radio" name="base" value="topo" onchange="setBase(this.value)"> 台灣地形圖 1/25000（等高線＋步道）</label>
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
@@ -428,6 +435,16 @@ const map = new maplibregl.Map({
   maxPitch: 75, attributionControl: {compact: true}
 });
 map.on('load', () => {
+  // 地名一律顯示中文（原樣式會顯示英文/拼音）
+  for (const l of map.getStyle().layers) {
+    if (l.type === 'symbol' && JSON.stringify(l.layout && l.layout['text-field'] || '').includes('name')) {
+      map.setLayoutProperty(l.id, 'text-field', ['coalesce', ['get', 'name:zh-Hant'], ['get', 'name'], ['get', 'name:zh']]);
+    }
+  }
+  map.addSource('nlsc-emap', {type: 'raster', tileSize: 256, maxzoom: 19,
+    tiles: ['https://wmts.nlsc.gov.tw/wmts/EMAP/default/GoogleMapsCompatible/{z}/{y}/{x}'],
+    attribution: '© 內政部國土測繪中心'});
+  map.addLayer({id: 'nlsc-emap', type: 'raster', source: 'nlsc-emap', layout: {visibility: 'none'}});
   map.addSource('nlsc-topo', {type: 'raster', tileSize: 256, maxzoom: 18,
     tiles: ['https://wmts.nlsc.gov.tw/wmts/B25000/default/GoogleMapsCompatible/{z}/{y}/{x}'],
     attribution: '© 內政部國土測繪中心'});
@@ -652,6 +669,78 @@ function saveFavPlace(name, lat, lng, addr = '自訂常用地點') {
   alert(`已將「${name}」加入常用地點！下次直接輸入名稱就能秒搜。`);
 }
 
+/* ===== 我的最愛／搜尋紀錄／打字即時建議 ===== */
+function loadList(key) { try { return JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) { return []; } }
+function storeList(key, list) { try { localStorage.setItem(key, JSON.stringify(list)); } catch (e) {} }
+function addHistory(name, lat, lng, addr) {
+  const list = loadList('gps_hist').filter(x => !(x.name === name && calcDist(x.lat, x.lng, lat, lng) < 50));
+  list.unshift({name, lat, lng, addr});
+  storeList('gps_hist', list.slice(0, 30));
+}
+function placeRow(p, tag, onDelete) {
+  const d = document.createElement('div'); d.className = 'item';
+  const left = document.createElement('div');
+  const t = document.createElement('b'); t.textContent = p.name;
+  const sm = document.createElement('small');
+  sm.textContent = [lastPos ? fmtDist(calcDist(lastPos.lat, lastPos.lng, p.lat, p.lng)) : '', p.addr].filter(Boolean).join('・');
+  left.append(t, sm); d.append(left);
+  if (onDelete) {
+    const x = document.createElement('button'); x.className = 'del'; x.textContent = '刪除';
+    x.onclick = e => { e.stopPropagation(); onDelete(); };
+    d.append(x);
+  } else {
+    const b = document.createElement('span'); b.className = 'badge'; b.textContent = tag || '地點'; d.append(b);
+  }
+  d.onclick = () => gotoPlace(p.lat, p.lng, p.name, p.addr);
+  return d;
+}
+function showSaved() {
+  searchSeq++; clearTimeout(typeTimer);
+  const box = $('results'); box.innerHTML = ''; box.classList.add('show'); $('navCard').classList.remove('show');
+  const section = (title, key, empty, clearable) => {
+    const list = loadList(key);
+    const h = document.createElement('div'); h.className = 'sec'; h.textContent = title;
+    if (clearable && list.length) {
+      const c = document.createElement('button'); c.textContent = '全部清除';
+      c.onclick = () => { if (confirm('清除全部搜尋紀錄？')) { storeList(key, []); showSaved(); } };
+      h.append(c);
+    }
+    box.append(h);
+    list.forEach((p, i) => box.append(placeRow(p, '', () => { list.splice(i, 1); storeList(key, list); showSaved(); })));
+    if (!list.length) { const e = document.createElement('div'); e.className = 'item'; e.textContent = empty; box.append(e); }
+  };
+  section('⭐ 我的最愛', 'gps_favs', '還沒有。搜尋地點後按「⭐ 存常用」即可加入', false);
+  section('🕘 搜尋紀錄', 'gps_hist', '目前沒有紀錄', true);
+}
+function closeResults() { searchSeq++; clearTimeout(typeTimer); $('results').classList.remove('show'); if (dest) $('navCard').classList.add('show'); }
+function toggleSaved() { $('results').classList.contains('show') ? closeResults() : showSaved(); }
+let typeTimer = null, searchSeq = 0;
+function onType() {
+  const q = $('q').value.trim();
+  if (!q) { showSaved(); return; }
+  clearTimeout(typeTimer);
+  const seq = ++searchSeq;
+  const draw = online => {
+    const box = $('results'); box.innerHTML = ''; box.classList.add('show'); $('navCard').classList.remove('show');
+    const hist = loadList('gps_hist').filter(p => p.name.includes(q)).map(p => ({...p, tag: '🕘 紀錄'}));
+    const all = [];
+    for (const p of [...searchLocalPlaces(q), ...hist, ...online]) {
+      if (!all.some(m => m.name === p.name && calcDist(m.lat, m.lng, p.lat, p.lng) < 80)) all.push(p);
+    }
+    all.slice(0, 10).forEach(p => box.append(placeRow(p, p.tag)));
+    if (!all.length) { const e = document.createElement('div'); e.className = 'item'; e.textContent = '按「搜尋」查詢更多'; box.append(e); }
+  };
+  draw([]);
+  if (q.length < 2) return;
+  typeTimer = setTimeout(async () => {          // 停止打字 0.4 秒後才查詢
+    const c = lastPos || map.getCenter();
+    const list = await searchPhoton(q, c.lat, c.lng);
+    if (seq !== searchSeq) return;
+    list.sort((a, b) => calcDist(c.lat, c.lng, a.lat, a.lng) - calcDist(c.lat, c.lng, b.lat, b.lng));
+    draw(list);
+  }, 400);
+}
+
 function voiceSearch() {
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!SR) { alert('這個瀏覽器不支援語音輸入，請改用 Android Chrome 或 iPhone Safari。'); return; }
@@ -754,6 +843,9 @@ async function doSearch(auto) {
   const raw = $('q').value.trim();
   if (!raw) return;
   const box = $('results');
+  clearTimeout(typeTimer);
+  const seq = ++searchSeq;
+  $('navCard').classList.remove('show');
 
   // 1. 直接貼上經緯度（例如：24.9598, 121.2156）
   const coordMatch = raw.match(/(-?\d{1,3}\.\d+)\s*[,，\s]\s*(-?\d{1,3}\.\d+)/);
@@ -832,6 +924,7 @@ async function doSearch(auto) {
   }
 
   const resultsMatrix = await Promise.all(tasks);
+  if (seq !== searchSeq) return;
   for (const arr of resultsMatrix) {
     for (const item of arr) {
       const dup = merged.some(m => m.name === item.name && calcDist(m.lat, m.lng, item.lat, item.lng) < 80);
@@ -849,6 +942,9 @@ async function doSearch(auto) {
 }
 
 function gotoPlace(lat, lng, name, addr = '') {
+  searchSeq++; clearTimeout(typeTimer);
+  addHistory(name, lat, lng, addr);
+  $('q').blur();
   $('results').classList.remove('show');
   setFollow(false);
   if (searchPin) searchPin.remove();
@@ -1373,6 +1469,7 @@ let baseMode = localStorage.getItem('gps_base') || 'street';
 let hikeOn = localStorage.getItem('gps_hike') === '1';
 function applyLayers() {
   if (!mapReady) return;
+  map.setLayoutProperty('nlsc-emap', 'visibility', baseMode === 'emap' ? 'visible' : 'none');
   map.setLayoutProperty('nlsc-topo', 'visibility', baseMode === 'topo' ? 'visible' : 'none');
   map.setLayoutProperty('hike', 'visibility', hikeOn ? 'visible' : 'none');
   document.querySelectorAll('input[name=base]').forEach(r => r.checked = (r.value === baseMode));
@@ -1387,6 +1484,7 @@ function onUserMapInteract(e) {
   }
 }
 map.on('dragstart', onUserMapInteract);
+map.on('click', closeResults);
 map.on('zoomstart', onUserMapInteract);
 map.on('rotatestart', onUserMapInteract);
 map.on('pitchstart', onUserMapInteract);
