@@ -12,6 +12,8 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <title>家庭 GPS 3D 即時定位</title>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Huninn&family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
  :root{--bg:#0b1120;--card:#151f32;--border:#26334d;--primary:#3b82f6;--text:#f8fafc;--sub:#94a3b8}
  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}
@@ -270,6 +272,32 @@
  /* 大耳狗圖標（圓形圖片） */
  .dog-icon{width:64px;height:64px;border-radius:50%;overflow:hidden;border:3px solid #fff;box-shadow:0 3px 8px rgba(0,0,0,.6);background:#bfe3f7}
  .dog-icon img{width:100%;height:100%;object-fit:cover;object-position:50% 25%;display:block;pointer-events:none}
+
+ /* ===== 字體與一般介面字級（行程字體不變） ===== */
+ :root{--font:'Huninn','Noto Sans TC',-apple-system,"Microsoft JhengHei",sans-serif}
+ body.font-hei{--font:'Noto Sans TC',-apple-system,"Microsoft JhengHei",sans-serif}
+ html,body,button,input,select,.maplibregl-map{font-family:var(--font)}
+ .title{font-size:14px}
+ .btn-sm{font-size:11px;padding:5px 8px}
+ .search-box input{font-size:13px;padding:7px 12px;min-width:0}
+ .search-box .sr button{font-size:13px;font-weight:500;padding:0 12px!important;flex:none}
+ .results .item{font-size:12px;padding:8px 12px}
+ .results .item b{font-size:13px;font-weight:700}
+ .results small{font-size:11px}
+ .results .sec{font-size:12px;padding:6px 12px}
+ .navcard .big{font-size:15px}
+ .navcard .acts button{font-size:13px;font-weight:500;padding:7px 12px}
+ .navcard .modes button{font-size:12px;font-weight:500}
+ .chip{font-size:11px}
+ .round-btn{width:40px;height:40px;font-size:14px}
+ .pin .lbl{font-size:11px}
+ .m-val{font-size:16px}
+ .hud b{font-size:26px}
+ /* 地圖來源：開啟時顯示幾秒後收起，完整內容在 🗺 圖層選單 */
+ .maplibregl-ctrl-attrib{font-size:9px;opacity:.75}
+ body.noattr .maplibregl-ctrl-attrib{display:none}
+ .layer-pop .credit{font-size:10px;color:var(--sub);margin-top:8px;line-height:1.5;max-width:230px}
+ .layer-pop .credit a{color:#93c5fd}
 </style>
 </head>
 <body>
@@ -304,6 +332,10 @@
       <label><input type="radio" name="base" value="topo" onchange="setBase(this.value)"> 台灣地形圖 1/25000（等高線＋步道）</label>
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
+      <div class="hd">字體</div>
+      <label><input type="radio" name="font" value="round" onchange="setFont(this.value)"> 圓體</label>
+      <label><input type="radio" name="font" value="hei" onchange="setFont(this.value)"> 黑體</label>
+      <div class="credit">地圖資料 © <a href="https://www.openstreetmap.org/copyright" target="_blank">OpenStreetMap</a> 貢獻者・<a href="https://openfreemap.org" target="_blank">OpenFreeMap</a>・© OpenMapTiles<br>內政部國土測繪中心・Waymarked Trails</div>
     </div>
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="camsign" id="camBar"></div>
@@ -433,6 +465,39 @@ let mapReady = false;
 
 $('name').value = localStorage.getItem('gps_name') || '';
 
+/* ===== 字體選擇 ===== */
+function setFont(v) {
+  try { localStorage.setItem('gps_font', v); } catch (e) {}
+  document.body.classList.toggle('font-hei', v === 'hei');
+  document.querySelectorAll('input[name=font]').forEach(r => r.checked = r.value === v);
+}
+setFont(localStorage.getItem('gps_font') === 'hei' ? 'hei' : 'round');
+setTimeout(() => document.body.classList.add('noattr'), 6000);
+
+/* ===== 彩色 3D：建築、水域、綠地上色 ===== */
+const BUILDING_COLORS = ['#ffb3ba', '#ffd59e', '#fff0a3', '#bde8a8', '#a8dcf5', '#d3c0f5'];
+function colorizeMap() {
+  const paint = (id, prop, val) => { try { map.setPaintProperty(id, prop, val); } catch (e) {} };
+  // 依建築編號與高度分配顏色，相鄰房子顏色不同
+  const pick = ['%', ['+', ['to-number', ['id'], 0], ['round', ['to-number', ['get', 'render_height'], 0]]], BUILDING_COLORS.length];
+  const color = ['match', pick, ...BUILDING_COLORS.slice(0, -1).flatMap((c, i) => [i, c]), BUILDING_COLORS[BUILDING_COLORS.length - 1]];
+  for (const l of map.getStyle().layers) {
+    const src = l['source-layer'] || '';
+    if (l.type === 'fill-extrusion') {
+      paint(l.id, 'fill-extrusion-color', color);
+      paint(l.id, 'fill-extrusion-opacity', 0.92);
+      paint(l.id, 'fill-extrusion-vertical-gradient', true);
+    } else if (l.type === 'fill') {
+      if (src === 'water') paint(l.id, 'fill-color', '#7fccf7');
+      else if (src === 'park') { paint(l.id, 'fill-color', '#a6e08f'); paint(l.id, 'fill-opacity', 0.8); }
+      else if (src === 'landcover' && /wood|grass/.test(l.id)) paint(l.id, 'fill-color', /wood/.test(l.id) ? '#8fd180' : '#bfe8a0');
+      else if (src === 'building') paint(l.id, 'fill-color', '#f3d9c4');
+    } else if (l.type === 'background') paint(l.id, 'background-color', '#fbf4e6');
+  }
+  try { map.setLight({anchor: 'viewport', color: '#ffffff', intensity: 0.35, position: [1.3, 210, 35]}); } catch (e) {}
+  try { map.setSky({'sky-color': '#7cc4ff', 'horizon-color': '#e8f6ff', 'fog-color': '#e8f6ff', 'sky-horizon-blend': 0.6}); } catch (e) {}
+}
+
 /* ================= 3D 地圖 ================= */
 const map = new maplibregl.Map({
   container: 'map',
@@ -441,6 +506,7 @@ const map = new maplibregl.Map({
   maxPitch: 75, attributionControl: {compact: true}
 });
 map.on('load', () => {
+  colorizeMap();
   // 地名一律顯示中文（原樣式會顯示英文/拼音）
   for (const l of map.getStyle().layers) {
     if (l.type === 'symbol' && JSON.stringify(l.layout && l.layout['text-field'] || '').includes('name')) {
