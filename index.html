@@ -298,6 +298,14 @@
  body.noattr .maplibregl-ctrl-attrib{display:none}
  .layer-pop .credit{font-size:10px;color:var(--sub);margin-top:8px;line-height:1.5;max-width:230px}
  .layer-pop .credit a{color:#93c5fd}
+
+ /* 天氣 */
+ .wx{display:none;position:absolute;right:10px;top:58px;z-index:6;background:rgba(15,23,42,.9);border:1px solid var(--border);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
+ .wx.show{display:block}
+ body.navmode .wx{left:10px;right:auto;top:auto;bottom:118px}
+ @media (orientation:portrait){ body.navmode .wx{left:auto;right:10px;top:10px;bottom:auto} }
+ .layer-pop input.key{width:100%;padding:6px 8px;font-size:12px;margin-top:4px}
+ .layer-pop{max-height:calc(100% - 20px);overflow-y:auto}
 </style>
 </head>
 <body>
@@ -332,6 +340,10 @@
       <label><input type="radio" name="base" value="topo" onchange="setBase(this.value)"> 台灣地形圖 1/25000（等高線＋步道）</label>
       <div class="hd">疊加</div>
       <label><input type="checkbox" id="hikeChk" onchange="setHike(this.checked)"> 登山步道路線（Waymarked Trails）</label>
+      <div class="hd">即時路況</div>
+      <label><input type="checkbox" id="trafficChk" onchange="setTraffic(this.checked)"> 塞車顏色（需 TomTom 金鑰）</label>
+      <input class="key" id="trafficKey" placeholder="貼上 TomTom API Key" autocomplete="off" onchange="saveTrafficKey(this.value)">
+      <div class="credit">綠=順暢・黃橘=車多・紅=壅塞　© TomTom</div>
       <div class="hd">字體</div>
       <label><input type="radio" name="font" value="round" onchange="setFont(this.value)"> 圓體</label>
       <label><input type="radio" name="font" value="hei" onchange="setFont(this.value)"> 黑體</label>
@@ -339,6 +351,7 @@
     </div>
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="camsign" id="camBar"></div>
+    <div class="wx" id="wx" onclick="updateWeather(true)"></div>
     <div class="exitbar" id="exitBar"></div>
 
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
@@ -546,6 +559,7 @@ map.on('load', () => {
   mapReady = true;
   pushTrails();
   applyLayers();
+  applyTraffic();
 });
 
 /* ================= 藍牙功能（BLE 裝置連線 + 音訊輸出裝置切換） ================= */
@@ -2026,6 +2040,57 @@ function toggleNight() {
   const on = document.body.classList.toggle('night');
   localStorage.setItem('gps_night', on ? '1' : '0');
 }
+
+/* ===== 天氣（Open-Meteo，免金鑰） ===== */
+function weatherText(code) {
+  if (code === 0) return ['☀️', '晴'];
+  if (code <= 2) return ['🌤', '晴時多雲'];
+  if (code === 3) return ['☁️', '陰'];
+  if (code <= 48) return ['🌫', '霧'];
+  if (code <= 57) return ['🌦', '毛毛雨'];
+  if (code <= 67 || (code >= 80 && code <= 82)) return ['🌧', '雨'];
+  if (code <= 86) return ['🌨', '雪'];
+  return ['⛈', '雷雨'];
+}
+let wxTime = 0, wxAt = null;
+async function updateWeather(force) {
+  const c = lastPos || (force ? map.getCenter() : null);
+  if (!c) return;
+  if (!force && Date.now() - wxTime < 600000 && wxAt && calcDist(wxAt.lat, wxAt.lng, c.lat, c.lng) < 5000) return;
+  wxTime = Date.now(); wxAt = {lat: c.lat, lng: c.lng};
+  try {
+    const j = await (await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${c.lat.toFixed(3)}&longitude=${c.lng.toFixed(3)}&current=temperature_2m,weather_code&hourly=precipitation_probability&forecast_hours=1&timezone=Asia%2FTaipei`)).json();
+    const [icon, text] = weatherText(j.current.weather_code);
+    const rain = j.hourly && j.hourly.precipitation_probability[0];
+    $('wx').textContent = `${icon} ${text} ${Math.round(j.current.temperature_2m)}°C` + (rain != null ? `・降雨 ${rain}%` : '');
+    $('wx').classList.add('show');
+  } catch (e) { wxTime = 0; $('wx').classList.remove('show'); }   // 抓不到就不顯示舊資料
+}
+setInterval(updateWeather, 15000);
+
+/* ===== 即時路況（TomTom 車流圖層） ===== */
+const trafficKey = () => (localStorage.getItem('gps_tt_key') || '').trim();
+const trafficTiles = () => [`https://api.tomtom.com/traffic/map/4/tile/flow/relative0/{z}/{x}/{y}.png?thickness=6&key=${encodeURIComponent(trafficKey())}&t=${Math.floor(Date.now() / 120000)}`];
+function applyTraffic() {
+  const on = localStorage.getItem('gps_traffic') === '1' && !!trafficKey();
+  $('trafficChk').checked = on;
+  if (!mapReady) return;
+  if (map.getLayer('traffic')) map.removeLayer('traffic');
+  if (map.getSource('traffic')) map.removeSource('traffic');
+  if (!on) return;
+  map.addSource('traffic', {type: 'raster', tileSize: 256, maxzoom: 20, tiles: trafficTiles(), attribution: '© TomTom'});
+  map.addLayer({id: 'traffic', type: 'raster', source: 'traffic', paint: {'raster-opacity': 0.9}});
+}
+function setTraffic(on) {
+  if (on && !trafficKey()) { alert('請先在下方貼上 TomTom API Key（developer.tomtom.com 免費申請）'); $('trafficChk').checked = false; return; }
+  localStorage.setItem('gps_traffic', on ? '1' : '0'); applyTraffic();
+}
+function saveTrafficKey(v) {
+  localStorage.setItem('gps_tt_key', v.trim());
+  localStorage.setItem('gps_traffic', v.trim() ? '1' : '0'); applyTraffic();
+}
+$('trafficKey').value = trafficKey();
+setInterval(() => { const s = mapReady && map.getSource('traffic'); if (s) s.setTiles(trafficTiles()); }, 120000);
 
 /* ===== 速度儀表（HUD） ===== */
 let hudLimit = null;
