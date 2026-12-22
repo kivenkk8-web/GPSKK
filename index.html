@@ -462,7 +462,10 @@
 const FIREBASE_URL = "https://你的專案名稱-default-rtdb.asia-southeast1.firebasedatabase.app";
 const ROOM_CODE = "family888";
 const SPEED_LIMIT = 80;
-const TRAIL_MAX = 300;
+const TRAIL_MAX = 300;          // 每人雲端軌跡最多保留點數（環狀覆蓋，資料量固定）
+const TRAIL_MIN_M = 15;          // 移動超過 15 公尺才記錄一點
+const TRAIL_FETCH_MS = 30000;    // 家人軌跡每 30 秒更新一次
+const CLOUD_READY = () => !FIREBASE_URL.includes('你的專案名稱');
 const ICON_ROTATE = false; // false：大耳狗保持直立（車頭朝螢幕上方）；true：圖標也跟著旋轉
 
 const $ = id => document.getElementById(id);
@@ -1826,6 +1829,7 @@ function stop() {
   say('stop');
 }
 
+let lastTrail = null;
 async function onPos(pos) {
   const c = pos.coords;
   const lat = c.latitude, lng = c.longitude;
@@ -1872,9 +1876,16 @@ async function onPos(pos) {
   };
   myRecords.push({device: me, ...payload});
 
+  if (!CLOUD_READY()) { $('status').textContent = '尚未設定雲端（請在程式開頭填入 FIREBASE_URL），目前只在本機定位'; return; }
   try {
     await fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest/${dev}.json`, {method: 'PUT', body: JSON.stringify(payload)});
-    await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${dev}.json`, {method: 'POST', body: JSON.stringify([lat, lng])});
+    // 軌跡：環狀寫入固定 TRAIL_MAX 個位置，舊的自動被覆蓋，雲端資料量不會越積越多
+    if (!lastTrail || calcDist(lastTrail.lat, lastTrail.lng, lat, lng) >= TRAIL_MIN_M) {
+      const n = (Number(localStorage.getItem('gps_trail_n')) || 0) % TRAIL_MAX;
+      await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${dev}/${n}.json`, {method: 'PUT', body: JSON.stringify([lat, lng, now])});
+      localStorage.setItem('gps_trail_n', n + 1);
+      lastTrail = {lat, lng};
+    }
     $('status').textContent = `✔ 已同步至雲端 (${payload.time})`;
     syncFamily();
   } catch (e) {
@@ -1885,17 +1896,23 @@ async function onPos(pos) {
 /* ================= 讀取家人位置 ================= */
 const prevOnline = {};
 let firstSync = true;
+let trailCache = {}, trailFetchedAt = 0;
 async function syncFamily() {
-  if (FIREBASE_URL.includes("你的專案名稱")) return;
+  if (!CLOUD_READY()) return;
+  if (document.hidden && watchId === null && !nav) return;   // 背景且沒在定位／導航時不抓資料省流量
   try {
     const latest = await (await fetch(`${FIREBASE_URL}/${ROOM_CODE}/latest.json`)).json() || {};
     const names = Object.keys(latest);
-    const trailList = await Promise.all(names.map(async n => {
-      try {
-        const r = await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${n}.json?orderBy=%22%24key%22&limitToLast=${TRAIL_MAX}`);
-        return Object.values(await r.json() || {});
-      } catch (e) { return []; }
-    }));
+    if (Date.now() - trailFetchedAt > TRAIL_FETCH_MS || names.some(n => !(n in trailCache))) {
+      trailFetchedAt = Date.now();
+      await Promise.all(names.map(async n => {
+        try {
+          const v = Object.values(await (await fetch(`${FIREBASE_URL}/${ROOM_CODE}/trails/${n}.json`)).json() || {});
+          trailCache[n] = v.filter(p => Array.isArray(p) && p.length >= 3).sort((a, b) => a[2] - b[2]).slice(-TRAIL_MAX);
+        } catch (e) { trailCache[n] = trailCache[n] || []; }
+      }));
+    }
+    const trailList = names.map(n => trailCache[n] || []);
 
     const bar = $('familyBar'); bar.innerHTML = '';
     const me = $('name').value.trim();
@@ -1952,6 +1969,7 @@ function exportCSV() {
 
 syncFamily();
 setInterval(syncFamily, 5000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFamily(); });
 autoConnectBt();
 
 /* ===== 全螢幕 ===== */
@@ -2246,6 +2264,10 @@ $('name').onchange = e => localStorage.setItem('gps_name', e.target.value.trim()
   if ($('name').value.trim()) setTimeout(() => { if (watchId === null) start(); }, 500);
 })();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && (watchId !== null || nav)) keepAwake(); });
+/* ===== 離線快取（Service Worker）===== */
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
 </script>
 </body>
 </html>
