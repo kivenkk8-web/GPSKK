@@ -306,6 +306,34 @@
  @media (orientation:portrait){ body.navmode .wx{left:auto;right:10px;top:10px;bottom:auto} }
  .layer-pop input.key{width:100%;padding:6px 8px;font-size:12px;margin-top:4px}
  .layer-pop{max-height:calc(100% - 20px);overflow-y:auto}
+
+ /* ===== 避開國道 ===== */
+ .avoid{display:flex;gap:6px;margin-top:8px;align-items:center;font-size:12px}
+ .navcard .avoid button{flex:1;padding:6px 2px;background:#334155;font-size:12px;font-weight:500;white-space:nowrap}
+ .navcard .avoid button.on{background:#dc2626}
+
+ /* ===== H：抬頭顯示器（UD 上下翻轉） ===== */
+ #hudView{position:fixed;inset:0;z-index:90;background:#000;display:none;color:#fff}
+ #hudView.show{display:block}
+ #hvBody{position:absolute;inset:0;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:space-evenly;gap:2vmin;padding:56px 3vw 16px}
+ #hudView.ud #hvBody{transform:scaleY(-1)}
+ .hvspd{text-align:center;color:#39ff88;line-height:1}
+ .hvspd b{display:block;font-size:34vmin;font-weight:900}
+ .hvspd small{font-size:5vmin}
+ #hvLim{display:none;width:22vmin;height:22vmin;border-radius:50%;border:2.6vmin solid #ff2d2d;font-size:9vmin;font-weight:900;align-items:center;justify-content:center}
+ #hvLim.show{display:flex}
+ .hvturn{display:none;text-align:center;max-width:90vw}
+ .hvturn.show{display:block}
+ #hvArrow{width:24vmin;height:24vmin;margin:auto}
+ #hvArrow svg{width:100%;height:100%}
+ #hvArrow div{font-size:18vmin!important;line-height:24vmin!important}
+ #hvDist{font-size:13vmin;font-weight:900}
+ #hvName{font-size:7vmin;font-weight:700;color:#7dd3fc}
+ #hvWarn{width:100%;text-align:center;font-size:7vmin;font-weight:900;color:#facc15}
+ #hvWarn:empty{display:none}
+ .hvbtns{position:absolute;top:calc(8px + env(safe-area-inset-top));right:10px;display:flex;gap:8px;z-index:2}
+ .hvbtns button{background:#111827;color:#94a3b8;border:1px solid #334155;border-radius:10px;padding:8px 16px;font-size:14px;font-weight:700}
+ .hvbtns button.on{color:#39ff88;border-color:#39ff88}
 </style>
 </head>
 <body>
@@ -375,6 +403,7 @@
       <div class="roadpill" id="roadPill"></div>
     </div>
     <div class="side-btns">
+      <button class="round-btn" id="btnHud" onclick="openHudView()" title="抬頭顯示器">H</button>
       <button class="round-btn" id="btnFull" onclick="toggleFull()">⛶</button>
       <button class="round-btn" id="btnNight" onclick="toggleNight()">🌙</button>
       <button class="round-btn" id="btnLayer" onclick="$('layerPop').classList.toggle('show')">🗺</button>
@@ -402,6 +431,17 @@
     <button id="btn" class="btn-main" onclick="toggle()">▶ 開始分享我的位置</button>
     <label class="auto" style="display:flex;align-items:center;justify-content:center;gap:8px;font-size:13px;color:var(--sub);margin-top:10px"><input type="checkbox" id="autoChk" style="width:auto"> 開啟頁面時自動分享我的位置</label>
     <div class="status" id="status">準備就緒（免開電腦，雲端即時同步）</div>
+  </div>
+</div>
+
+<!-- H 抬頭顯示器 -->
+<div id="hudView">
+  <div class="hvbtns"><button id="hvUd" onclick="toggleUD()">UD</button><button onclick="closeHudView()">✕</button></div>
+  <div id="hvBody">
+    <div class="hvspd"><b id="hvSpd">0</b><small>km/h</small></div>
+    <div id="hvLim"></div>
+    <div class="hvturn" id="hvTurn"><div id="hvArrow"></div><div id="hvDist"></div><div id="hvName"></div></div>
+    <div id="hvWarn"></div>
   </div>
 </div>
 
@@ -1062,16 +1102,86 @@ function decodePolyline6(str) {
   while (i < str.length) { lat += next(); lng += next(); out.push([lng / 1e6, lat / 1e6]); }
   return out;
 }
-async function requestRoute(o) {
-  if (travelMode === 'car') {
-    return (await fetch(`https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`)).json();
+/* ===== 避開指定國道 ===== */
+const FREEWAYS = ['1', '2', '3'];
+const getAvoid = () => (localStorage.getItem('gps_avoid') || '').split(',').filter(n => FREEWAYS.includes(n));
+function toggleAvoid(n) {
+  const a = getAvoid();
+  localStorage.setItem('gps_avoid', (a.includes(n) ? a.filter(x => x !== n) : [...a, n]).join(','));
+}
+// 判斷某一段是不是要避開的國道（1H 為五股楊梅高架；3甲不算國道3號）
+function freewayOf(s, avoid) {
+  const refs = String(s.ref || '').split(/[;,、]/).map(x => x.replace(/\s/g, ''));
+  const name = s.name || '';
+  const names = {'1': /中山高|五股楊梅高架|汐止五股高架|國道(1|一)號/, '2': /國道(2|二)號/, '3': /福爾摩沙高速|國道(3|三)號(?!甲)/};
+  const cls = (s.intersections || []).flatMap(i => i.classes || []);
+  return avoid.find(n => names[n].test(name) ||
+    ((!cls.length || cls.includes('motorway')) && refs.some(r => new RegExp('^(國道)?' + n + '(號|H)?$').test(r))));
+}
+function badSteps(j, avoid) {
+  if (j.code !== 'Ok' || !j.routes.length) return [];
+  return j.routes[0].legs.flatMap(l => l.steps).filter(s => (s.distance || 0) > 30 && freewayOf(s, avoid));
+}
+const badMeters = list => list.reduce((t, s) => t + s.distance, 0);
+// 在要避開的路段上取幾個點，交給 Valhalla 封鎖（離起終點 300 公尺內不封，以免無路可走）
+function blockPoints(list, o, count) {
+  const out = [];
+  const total = badMeters(list);
+  for (const s of list) {
+    const g = s.geometry;
+    const pts = !g ? [s.maneuver.location] : typeof g === 'string' ? decodePolyline6(g) : g.coordinates;
+    const n = Math.max(1, Math.round(count * s.distance / total));
+    for (let i = 1; i <= n; i++) {
+      const [lon, lat] = pts[Math.floor((pts.length - 1) * i / (n + 1))];
+      if (calcDist(o.lat, o.lng, lat, lon) > 300 && calcDist(dest.lat, dest.lng, lat, lon) > 300) out.push({lat, lon});
+    }
   }
+  return out;
+}
+async function valhallaRoute(o, extra = {}) {
   const costing = MODES[travelMode].costing;
   const body = {locations: [{lat: o.lat, lon: o.lng}, {lat: dest.lat, lon: dest.lng}], costing,
                 format: 'osrm', shape_format: 'geojson', turn_lanes: true};
   if (travelMode === 'moto') body.costing_options = {motor_scooter: {top_speed: 60, use_primary: 0.8}};
   if (travelMode === 'truck') body.costing_options = {truck: {height: truckNum('gps_truck_h', 3.8), weight: truckNum('gps_truck_w', 15), width: 2.5, length: 11}};
+  if (extra.exclude && extra.exclude.length) body.exclude_locations = extra.exclude;
+  if (extra.noHighway) body.costing_options = {[costing]: {...(body.costing_options || {})[costing], use_highways: 0}};
   return (await fetch('https://valhalla1.openstreetmap.de/route?json=' + encodeURIComponent(JSON.stringify(body)))).json();
+}
+const pause = () => new Promise(r => setTimeout(r, 1100));   // 免費伺服器限制查詢頻率
+// 逐次封鎖走到的國道路段重新規劃；仍避不開就改為盡量不走任何高速公路
+async function avoidRoute(o, avoid) {
+  let j = await valhallaRoute(o), bad = badSteps(j, avoid);
+  let best = j, bestM = badMeters(bad);
+  const exclude = [];
+  const keep = (next, list) => {
+    if (next.code !== 'Ok' || !next.routes.length) return false;
+    if (badMeters(list) < bestM || best.code !== 'Ok') { best = next; bestM = badMeters(list); }
+    return true;
+  };
+  for (let i = 0; i < 4 && bad.length; i++) {
+    const add = blockPoints(bad, o, 10).slice(0, 50 - exclude.length);
+    if (!add.length) break;
+    exclude.push(...add);
+    await pause();
+    j = await valhallaRoute(o, {exclude});
+    bad = badSteps(j, avoid);
+    if (!keep(j, bad)) break;
+  }
+  if (bestM > 0) {
+    await pause();
+    j = await valhallaRoute(o, {noHighway: true});
+    keep(j, badSteps(j, avoid));
+  }
+  return best;
+}
+async function requestRoute(o) {
+  const avoid = getAvoid();
+  if (avoid.length && (travelMode === 'car' || travelMode === 'truck')) return avoidRoute(o, avoid);
+  if (travelMode === 'car') {
+    return (await fetch(`https://router.project-osrm.org/route/v1/driving/${o.lng},${o.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson&steps=true`)).json();
+  }
+  return valhallaRoute(o);
 }
 let dest = null, nav = null, navWatchId = null;
 
@@ -1121,7 +1231,7 @@ async function speakNav(keys, text) {
   const blobs = [];
   for (const k of keys) blobs.push(await DB.get(k));
   if (token !== navSpeakToken) return;
-  if (blobs.every(Boolean)) {
+  if (blobs.every(Boolean) && !text.includes('仍會經過')) {
     if ('speechSynthesis' in window) speechSynthesis.cancel();
     for (const b of blobs) { if (token !== navSpeakToken) return; await playBlob(b); }
   } else {
@@ -1158,6 +1268,17 @@ function showDestCard(name, lat, lng, addr = '') {
     modes.append(b);
   }
   c.append(modes);
+  if (travelMode === 'car' || travelMode === 'truck') {
+    const row = document.createElement('div'); row.className = 'avoid';
+    row.append('避開');
+    for (const n of FREEWAYS) {
+      const b = document.createElement('button'); b.textContent = '國道' + n + '號';
+      b.className = getAvoid().includes(n) ? 'on' : '';
+      b.onclick = () => { toggleAvoid(n); showDestCard(name, lat, lng, addr); };
+      row.append(b);
+    }
+    c.append(row);
+  }
   if (travelMode === 'truck') {
     const row = document.createElement('div'); row.className = 'truck';
     for (const [text, key, def] of [['車高(公尺)', 'gps_truck_h', 3.8], ['總重(噸)', 'gps_truck_w', 15]]) {
@@ -1196,7 +1317,10 @@ async function fetchRoute(o) {
     }
     k = best; s.at = cum[k];
   }
-  return {mode: travelMode, coords, steps, cum, seg: 0, done: 0, pt: coords[0], dist: r.distance, dur: r.duration,
+  const avoid = travelMode === 'car' || travelMode === 'truck' ? getAvoid() : [];
+  const left = steps.filter(x => (x.distance || 0) > 30 && freewayOf(x, avoid));
+  return {left: badMeters(left), leftNo: [...new Set(left.map(x => freewayOf(x, avoid)))],
+          mode: travelMode, coords, steps, cum, seg: 0, done: 0, pt: coords[0], dist: r.distance, dur: r.duration,
           next: 1, f500: false, f250: false, f60: false, last: 0, lastReroute: Date.now()};
 }
 // 把目前位置投影到路線上，回傳離路線的距離（公尺）並更新已走里程
@@ -1272,6 +1396,9 @@ async function startNav() {
   try {
     const o = await getOrigin();
     nav = await fetchRoute(o);
+    if (nav.left > 0 && !confirm('無法完全避開國道' + nav.leftNo.join('、') + '號，路線仍有約 ' + fmtDist(nav.left) + '。要照這條路線導航嗎？')) {
+      nav = null; showDestCard(dest.name, dest.lat, dest.lng, dest.addr); return;
+    }
     drawRoute();
     if (['foot', 'bike', 'moto'].includes(nav.mode) && nav.steps.some(s => (s.intersections || []).some(i => (i.classes || []).includes('motorway')))) {
       alert('注意：這條路線含有國道／高速公路路段，' + MODES[nav.mode].label + '不可行駛，請勿依此路線上路。');
@@ -1594,7 +1721,7 @@ function handleGpsFrame(c) {
 
       if (off > 60 && c.accuracy < 60 && now - nav.lastReroute > 20000) {
         nav.lastReroute = now;
-        fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃'); }).catch(() => {});
+        fetchRoute({lat, lng}).then(r => { if (!nav) return; nav = r; drawRoute(); speakNav(['n_reroute'], '已偏離路線，重新規劃' + (r.left > 0 ? '，注意，新路線仍會經過國道' + r.leftNo.join('、') + '號' : '')); }).catch(() => {});
       }
       renderNav(d);
     }
@@ -2243,6 +2370,38 @@ async function updateCams() {
 }
 DB.get('cams').then(a => { if (Array.isArray(a)) cams = a; updateCamStatus(); updateCams(); });
 setInterval(updateCams, 3600000);
+
+/* ===== H 抬頭顯示器 ===== */
+let hvTimer = null;
+function renderHudView() {
+  $('hvSpd').textContent = $('hudSpd').textContent;
+  const lim = $('hudLim').textContent;
+  $('hvLim').textContent = lim; $('hvLim').classList.toggle('show', !!lim);
+  $('hvTurn').classList.toggle('show', !!nav);
+  if (nav) {
+    if ($('hvArrow').innerHTML !== $('tArrow').innerHTML) $('hvArrow').innerHTML = $('tArrow').innerHTML;
+    $('hvDist').textContent = $('tDist').textContent;
+    $('hvName').textContent = $('tName').textContent;
+  }
+  const cam = $('camBar'), exit = $('exitBar');
+  $('hvWarn').textContent = cam.classList.contains('show')
+    ? '⚠ ' + [...cam.querySelectorAll('.ct,.cd')].map(e => e.textContent).join(' ')
+    : exit.classList.contains('show') ? exit.textContent : '';
+}
+function applyUD() {
+  const ud = localStorage.getItem('gps_ud') !== '0';
+  $('hudView').classList.toggle('ud', ud);
+  $('hvUd').classList.toggle('on', ud);
+}
+function toggleUD() { localStorage.setItem('gps_ud', localStorage.getItem('gps_ud') !== '0' ? '0' : '1'); applyUD(); }
+function openHudView() {
+  applyUD(); renderHudView();
+  $('hudView').classList.add('show');
+  clearInterval(hvTimer); hvTimer = setInterval(renderHudView, 250);
+  if (!fsEl()) enterFull();
+  keepAwake();
+}
+function closeHudView() { clearInterval(hvTimer); $('hudView').classList.remove('show'); }
 
 /* ===== 迷你模式 ===== */
 function togglePanel() {
