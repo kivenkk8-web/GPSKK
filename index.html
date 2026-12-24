@@ -356,6 +356,33 @@
  body.typing .search-box{z-index:30;top:6px;width:min(560px,calc(100% - 20px))}
  body.typing .results .item{padding:7px 12px}
  body.typing .results small{display:inline;margin-left:8px}
+
+ /* ===== 導航畫面：路線優先 ===== */
+ #map{position:relative;z-index:0;isolation:isolate}   /* 車子圖標不蓋住任何面板 */
+ body.navmode #btnLayer,body.navmode #btn3d{display:none}
+ body.navmode .dog-icon{width:52px;height:52px}
+ body.navmode .turn{padding:6px 12px 6px 10px;max-width:40%}
+ body.navmode .tarrow{width:40px;height:40px}
+ body.navmode .tdist{font-size:28px}
+ body.navmode .tname{font-size:15px}
+ body.navmode .nextlist{width:210px;top:8px;gap:4px}
+ body.navmode .nxt{padding:3px 8px;gap:6px}
+ body.navmode .nxt .ico{width:26px;height:26px}
+ body.navmode .nxt .ico div{font-size:22px!important;line-height:26px!important}
+ body.navmode .nxt .nm{font-size:15px}
+ body.navmode .nxt .ds{font-size:13px}
+ body.navmode .jv{top:8px;right:8px;bottom:auto;left:auto;width:30%;max-width:260px;height:min(190px,calc(100% - 122px))}
+ body.navmode .jvhd{padding:3px 8px;gap:6px}
+ body.navmode .jvhd .a{width:24px;height:24px}
+ body.navmode .jvhd .a div{font-size:20px!important;line-height:24px!important}
+ body.navmode .jvhd .d{font-size:18px}
+ body.navmode .jvhd .n{font-size:14px;-webkit-line-clamp:1}
+ body.navmode .jvln i{width:24px;height:24px;padding:3px}
+ @media (orientation:portrait){
+   body.navmode .nextlist{top:100px;width:200px}
+   body.navmode .turn{max-width:calc(100% - 20px)}
+   body.navmode .jv{top:96px;width:60%;height:200px}
+ }
 </style>
 </head>
 <body>
@@ -1294,13 +1321,12 @@ function resumeNavFollow() {
 }
 
 function getNavPadding() {
-  const isPortrait = window.innerHeight >= window.innerWidth;
-  return isPortrait
-    ? {top: 130, bottom: 200, left: 0, right: 0}
-    : {top: 90, bottom: 110, left: 0, right: 0};
+  const h = $('map').clientHeight || window.innerHeight;
+  return {top: Math.round(h * 0.4), bottom: Math.round(h * 0.08), left: 0, right: 0};
 }
 
 async function startNav() {
+  closePops();
   unlockAudio();
   if (!fsEl()) enterFull();
   if (!dest) return;
@@ -1366,9 +1392,8 @@ function closeJunction() { jvClosed = nav ? nav.steps[nav.next] : null; jvTestUn
 function needJunction(s, d) {
   const t = s.maneuver.type, mod = s.maneuver.modifier || 'straight';
   const ramp = /ramp|fork/.test(t);
-  if (t === 'depart' || t === 'arrive') return false;
-  if (!ramp && !/roundabout|rotary/.test(t) && mod === 'straight') return false;
-  return d <= (nav && (nav.mode === 'foot' || nav.mode === 'bike') ? 60 : ramp ? 600 : 300);
+  if (!ramp || (nav && (nav.mode === 'foot' || nav.mode === 'bike'))) return false;
+  return d <= 400;
 }
 // 取路線上里程 a～b 之間的點
 function routeSlice(a, b) {
@@ -2097,6 +2122,17 @@ $('q').addEventListener('focus', () => { document.body.classList.add('typing'); 
 $('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) document.body.classList.remove('typing'); }, 250));
 // 滑動結果清單時收起鍵盤，就能看到完整內容
 $('results').addEventListener('touchmove', () => $('q').blur(), {passive: true});
+
+/* ===== 選單自動收起 ===== */
+function closePops() { $('menuPop').classList.remove('show'); $('layerPop').classList.remove('show'); }
+document.addEventListener('pointerdown', e => {
+  if (!e.target.closest('#menuPop,#layerPop,.side-btns')) closePops();
+}, true);
+let popTimer = null;
+new MutationObserver(() => {
+  clearTimeout(popTimer);
+  if ($('menuPop').classList.contains('show')) popTimer = setTimeout(() => $('menuPop').classList.remove('show'), 6000);
+}).observe($('menuPop'), {attributes: true, attributeFilter: ['class']});
 
 /* ===== 時鐘 ===== */
 function tickClock() {
