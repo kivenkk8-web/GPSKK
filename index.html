@@ -25,7 +25,6 @@
  .dot.on{background:#22c55e;box-shadow:0 0 8px #22c55e;animation:pulse 1.5s infinite}
  @keyframes pulse{0%{opacity:1}50%{opacity:.4}100%{opacity:1}}
  .btn-sm{background:var(--card);border:1px solid var(--border);color:var(--text);padding:6px 9px;border-radius:8px;font-size:12px;white-space:nowrap}
- .btn-sm.bt-on{border-color:#3b82f6;background:rgba(59,130,246,.22);color:#93c5fd}
 
  .map-wrap{position:relative;flex:1;min-height:0}
  #map{width:100%;height:100%;background:#0f172a}
@@ -419,37 +418,32 @@
 <!-- 藍牙連線與音訊輸出管理視窗 -->
 <div class="modal" id="btModal" onclick="if(event.target===this)closeBt()">
   <div class="sheet">
-    <h3>📶 藍牙連線管理</h3>
-    <div class="hint">可在此將導航語音指定輸出至車機／藍牙耳機，或透過 Web Bluetooth 掃描連接附近的低功耗藍牙裝置（需使用 https 網址與 Android Chrome / 電腦版 Chrome / Edge）。</div>
+    <h3>📶 藍牙語音播放</h3>
+    <div class="hint">車機、藍牙耳機要在「手機的設定」裡配對，網頁無法代為搜尋。配對好之後，導航語音會自動從藍牙播放。</div>
 
     <div class="slot">
-      <div class="nm">🔊 語音輸出裝置（車機／藍牙耳機）</div>
+      <div class="nm">🔊 語音輸出</div>
       <div class="sg" id="audioOutStatus">預設輸出：系統目前音訊裝置</div>
-      <div style="margin-bottom:8px">
+      <div id="audioOutBox" style="margin-bottom:8px;display:none">
         <select id="audioOutSel" onchange="changeAudioOutput(this.value)">
           <option value="">系統預設輸出（車機／喇叭）</option>
         </select>
       </div>
       <div class="ops">
-        <button onclick="refreshAudioOutputs()">🔄 重新偵測音訊</button>
         <button class="pri" onclick="testBtAudio()">▶ 測試藍牙音效</button>
       </div>
     </div>
 
     <div class="slot">
-      <div class="nm">🔗 藍牙周邊裝置（BLE 掃描連線）</div>
-      <div class="sg" id="btStatus">尚未連線任何藍牙裝置</div>
-      <div class="ops">
-        <button class="pri" id="btScanBtn" onclick="connectBluetooth()">🔍 搜尋並連線藍牙</button>
-        <button id="btDiscBtn" onclick="disconnectBluetooth()" disabled>中斷連線</button>
-        <span class="tag no" id="btTag">未連線</span>
+      <div class="nm">🔗 連接車機／藍牙耳機</div>
+      <div class="sg" style="line-height:1.9;margin:6px 0 0">
+        <b>Android</b>：設定 → 藍牙 → 配對新裝置 → 點車機名稱<br>
+        <b>iPhone</b>：設定 → 藍牙 → 點車機名稱<br>
+        連上後回到本頁，按「▶ 測試藍牙音效」<br>
+        沒聲音時：確認該裝置的「媒體音訊」已開啟，並調高媒體音量
       </div>
-      <div class="hint" id="btDeviceInfo" style="margin:8px 0 0;display:none"></div>
     </div>
 
-    <div class="hint" style="margin-top:6px">
-      💡 <b>iPhone 使用者說明</b>：Apple Safari 尚未開放網頁直接配對藍牙，請由右上角下滑開啟「控制中心」→ 點擊音訊播放右上角圖示，即可選擇藍牙車機或耳機播放導航語音。
-    </div>
     <button class="btn-main" style="padding:12px" onclick="closeBt()">完成</button>
   </div>
 </div>
@@ -577,8 +571,6 @@ map.on('load', () => {
 });
 
 /* ================= 藍牙功能（BLE 裝置連線 + 音訊輸出裝置切換） ================= */
-let btDevice = null, btServer = null;
-
 function openBt() {
   refreshAudioOutputs();
   $('btModal').classList.add('show');
@@ -587,112 +579,17 @@ function closeBt() {
   $('btModal').classList.remove('show');
 }
 
-function updateBtUI(connected, devName = '', devId = '') {
-  const btn = $('btnBt');
-  const tag = $('btTag');
-  const info = $('btDeviceInfo');
-  if (connected) {
-    btn.classList.add('bt-on');
-    btn.textContent = '📶 已連線';
-    tag.textContent = '已連線';
-    tag.className = 'tag ok';
-    $('btStatus').textContent = `已連線裝置：${devName || '未知藍牙裝置'}`;
-    $('btDiscBtn').disabled = false;
-    $('btScanBtn').textContent = '🔄 更換裝置';
-    info.style.display = 'block';
-    info.textContent = `裝置名稱：${devName || '未命名'}｜識別碼：${devId || '--'}`;
-  } else {
-    btn.classList.remove('bt-on');
-    btn.textContent = '📶 藍牙';
-    tag.textContent = '未連線';
-    tag.className = 'tag no';
-    $('btStatus').textContent = '尚未連線任何藍牙裝置';
-    $('btDiscBtn').disabled = true;
-    $('btScanBtn').textContent = '🔍 搜尋並連線藍牙';
-    info.style.display = 'none';
-  }
-}
-
-async function connectBluetooth() {
-  if (!navigator.bluetooth) {
-    alert('此瀏覽器不支援 Web Bluetooth 藍牙連線功能。\n請使用 Android Chrome 或電腦版 Chrome / Edge，並確認網址為 https:// 開頭。');
-    return;
-  }
-  try {
-    $('btStatus').textContent = '正在開啟藍牙裝置選擇視窗…';
-    const device = await navigator.bluetooth.requestDevice({
-      acceptAllDevices: true,
-      optionalServices: ['battery_service', 'device_information', '000018f0-0000-1000-8000-00805f9b34fb']
-    });
-    btDevice = device;
-    btDevice.addEventListener('gattserverdisconnected', onBtDisconnected);
-    localStorage.setItem('gps_bt_id', device.id);
-    $('btStatus').textContent = `正在連線至 ${device.name || '藍牙裝置'}…`;
-    if (device.gatt) {
-      btServer = await device.gatt.connect();
-    }
-    updateBtUI(true, device.name || 'BLE 藍牙裝置', device.id);
-    speak('藍牙裝置已連線');
-  } catch (e) {
-    if (e.name !== 'NotFoundError') {
-      $('btStatus').textContent = '藍牙連線失敗：' + e.message;
-    } else {
-      $('btStatus').textContent = '已取消藍牙搜尋';
-    }
-  }
-}
-
-// 重新連上已授權過的裝置（不需再跳選擇視窗）
-async function reconnectBt(device, tries = 5) {
-  for (let i = 0; i < tries && btDevice === device; i++) {
-    try {
-      btServer = await device.gatt.connect();
-      updateBtUI(true, device.name || 'BLE 藍牙裝置', device.id);
-      return;
-    } catch (e) { await new Promise(r => setTimeout(r, 3000)); }
-  }
-}
-async function autoConnectBt() {
-  const id = localStorage.getItem('gps_bt_id');
-  if (!id || !navigator.bluetooth || !navigator.bluetooth.getDevices) return;  // 瀏覽器不支援就略過
-  try {
-    const device = (await navigator.bluetooth.getDevices()).find(d => d.id === id);
-    if (!device) return;
-    btDevice = device;
-    device.addEventListener('gattserverdisconnected', onBtDisconnected);
-    reconnectBt(device);
-  } catch (e) {}
-}
-
-function disconnectBluetooth() {
-  localStorage.removeItem('gps_bt_id');
-  if (btDevice && btDevice.gatt && btDevice.gatt.connected) {
-    btDevice.gatt.disconnect();
-  }
-  btDevice = null;
-  btServer = null;
-  updateBtUI(false);
-}
-
-function onBtDisconnected() {
-  if (!btDevice) return;               // 使用者自己中斷的，不重連
-  reconnectBt(btDevice);
-  updateBtUI(false);
-  $('btStatus').textContent = '⚠ 藍牙裝置已中斷連線';
-  speak('藍牙已中斷連線');
-}
-
 async function refreshAudioOutputs() {
-  const sel = $('audioOutSel');
+  const sel = $('audioOutSel'), box = $('audioOutBox'), status = $('audioOutStatus');
   const savedSink = localStorage.getItem('gps_audio_sink') || '';
-  if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) {
-    $('audioOutStatus').textContent = '此瀏覽器不支援指定音訊輸出裝置，請由手機系統控制中心切換。';
-    return;
-  }
+  box.style.display = 'none';
+  status.textContent = '語音會跟著手機目前的音訊輸出（已連藍牙就從藍牙播放）';
+  // 只有能指定輸出的瀏覽器（多半是電腦版）才顯示下拉選單
+  if (typeof player.setSinkId !== 'function' || !navigator.mediaDevices?.enumerateDevices) return;
   try {
-    const devs = await navigator.mediaDevices.enumerateDevices();
-    const outs = devs.filter(d => d.kind === 'audiooutput');
-    sel.innerHTML = '<option value="">系統預設輸出（車機／喇叭）</option>';
+    const outs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'audiooutput' && d.deviceId);
+    if (!outs.length) return;
+    sel.innerHTML = '<option value="">系統預設輸出</option>';
     outs.forEach((d, idx) => {
       const opt = document.createElement('option');
       opt.value = d.deviceId;
@@ -700,12 +597,8 @@ async function refreshAudioOutputs() {
       if (d.deviceId === savedSink) opt.selected = true;
       sel.appendChild(opt);
     });
-    $('audioOutStatus').textContent = outs.length
-      ? `已偵測到 ${outs.length} 個音訊輸出裝置`
-      : '尚未偵測到外接音訊裝置（請先在手機系統配對藍牙車機）';
-  } catch (e) {
-    $('audioOutStatus').textContent = '無法讀取音訊輸出清單';
-  }
+    box.style.display = 'block';
+  } catch (e) {}
 }
 
 async function changeAudioOutput(sinkId) {
@@ -2068,7 +1961,6 @@ function exportCSV() {
 syncFamily();
 setInterval(syncFamily, 5000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncFamily(); });
-autoConnectBt();
 
 /* ===== 全螢幕 ===== */
 function fsEl() { return document.fullscreenElement || document.webkitFullscreenElement; }
