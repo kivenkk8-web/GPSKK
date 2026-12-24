@@ -301,8 +301,6 @@
  /* 天氣 */
  .wx{display:none;position:absolute;right:10px;top:58px;z-index:6;background:rgba(15,23,42,.9);border:1px solid var(--border);border-radius:99px;padding:6px 12px;font-size:13px;font-weight:700;white-space:nowrap}
  .wx.show{display:block}
- body.navmode .wx{left:10px;right:auto;top:auto;bottom:118px}
- @media (orientation:portrait){ body.navmode .wx{left:auto;right:10px;top:10px;bottom:auto} }
  .layer-pop input.key{width:100%;padding:6px 8px;font-size:12px;margin-top:4px}
  .layer-pop{max-height:calc(100% - 20px);overflow-y:auto}
 
@@ -315,12 +313,47 @@
  body.hudud .app{transform:scaleY(-1)}
  body.hudud #map canvas.maplibregl-canvas{filter:brightness(.5) contrast(1.3)}
  #btnHud.active{color:#fff}
+
+ /* ===== 全版地圖介面 ===== */
+ .app{display:flex!important;flex-direction:column;position:relative}
+ .topbar{display:none!important}
+ .map-wrap{flex:1;min-height:0}
+ .panel{display:none!important}
+ body.showpanel:not(.navmode) .panel{display:block!important;position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:min(440px,100%);max-height:100%;overflow-y:auto;border-radius:18px 18px 0 0;padding:12px 14px}
+ body.showpanel .panel .metrics{display:grid!important;width:auto!important;grid-template-columns:repeat(3,1fr)!important;margin:0 0 8px!important}
+ body.showpanel .panel .m-box{display:block!important}
+ body.showpanel .panel .row{display:flex!important;margin:0 0 6px}
+ body.showpanel .panel .status{display:block!important}
+ body.showpanel .panel .grab{display:flex!important;width:100%}
+
+ .search-box{top:10px;left:10px;right:auto!important;width:min(400px,calc(100% - 20px))}
+ .search-box .sr{background:rgba(17,24,39,.96);border-radius:99px;padding:4px;box-shadow:0 4px 16px rgba(0,0,0,.35)}
+ .search-box .sr input{border:0;background:transparent}
+ .search-box .sr button{height:34px;min-width:38px}
+ .navcard{max-width:none!important;max-height:calc(100dvh - 72px);overflow-y:auto}
+ .family-bar{top:64px;right:70px}
+
+ .topinfo{position:absolute;top:10px;right:10px;z-index:6;display:flex;gap:6px;align-items:center}
+ .topinfo>*{position:static!important;background:rgba(17,24,39,.94);border-radius:99px;padding:7px 12px;font-size:13px;font-weight:700;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+ #clock{margin:0!important}
+ body.navmode .topinfo{display:none}
+ @media (orientation:portrait){ .topinfo{top:62px} .family-bar{top:104px} }
+
+ .side-btns{right:10px;bottom:10px;gap:8px}
+ .round-btn{width:44px!important;height:44px!important;background:rgba(17,24,39,.95)}
+ .round-btn.active{background:var(--primary)}
+ .menu-pop{position:absolute;right:62px;bottom:10px;z-index:12;display:none;grid-template-columns:repeat(3,86px);gap:6px;background:rgba(17,24,39,.97);border:1px solid var(--border);border-radius:16px;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.5)}
+ .menu-pop.show{display:grid}
+ .menu-pop button{background:var(--card);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:10px 4px;font-size:13px;white-space:nowrap}
+ .layer-pop{right:62px;bottom:10px}
+ .hud{left:10px;bottom:10px}
+ @media (orientation:landscape) and (max-height:600px){ .recenter-btn{bottom:100px} }
 </style>
 </head>
 <body>
 <div class="app">
   <div class="topbar">
-    <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位 <span id="clock" style="font-weight:800;color:#38bdf8;margin-left:4px"></span></div>
+    <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位 </div>
     <div style="display:flex;gap:5px;overflow-x:auto">
       <button class="btn-sm" id="btnBt" onclick="openBt()">📶 藍牙</button>
       <button class="btn-sm" onclick="openVoice()">🎙 語音</button>
@@ -360,7 +393,7 @@
     </div>
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="camsign" id="camBar"></div>
-    <div class="wx" id="wx" onclick="updateWeather(true)"></div>
+    <div class="topinfo"><span id="clock" style="color:#38bdf8"></span><div class="wx" id="wx" onclick="updateWeather(true)"></div></div>
     <div class="exitbar" id="exitBar"></div>
 
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
@@ -383,11 +416,19 @@
       </div>
       <div class="roadpill" id="roadPill"></div>
     </div>
+    <div class="menu-pop" id="menuPop" onclick="this.classList.remove('show')">
+      <button onclick="toggleFull()">⛶ 全螢幕</button>
+      <button id="btnNight" onclick="toggleNight()">🌙 夜間</button>
+      <button id="btnHud" onclick="toggleHudFlip()">H 抬頭顯示</button>
+      <button id="btnBt" onclick="openBt()">📶 藍牙</button>
+      <button onclick="openVoice()">🎙 語音</button>
+      <button onclick="document.body.classList.toggle('showpanel');$('panel').classList.remove('mini')">📊 資料面板</button>
+      <button onclick="exportCSV()">📄 匯出CSV</button>
+      <button onclick="clearCloud()">🗑 清除軌跡</button>
+    </div>
     <div class="side-btns">
-      <button class="round-btn" id="btnHud" onclick="toggleHudFlip()" title="抬頭顯示器（上下翻轉）">H</button>
-      <button class="round-btn" id="btnFull" onclick="toggleFull()">⛶</button>
-      <button class="round-btn" id="btnNight" onclick="toggleNight()">🌙</button>
-      <button class="round-btn" id="btnLayer" onclick="$('layerPop').classList.toggle('show')">🗺</button>
+      <button class="round-btn" onclick="$('layerPop').classList.remove('show');$('menuPop').classList.toggle('show')" title="選單">☰</button>
+      <button class="round-btn" id="btnLayer" onclick="$('menuPop').classList.remove('show');$('layerPop').classList.toggle('show')">🗺</button>
       <button class="round-btn" id="btn3d" onclick="toggle3D()">3D</button>
       <button class="round-btn" id="btnFollow" onclick="toggleFollow()">🎯</button>
     </div>
@@ -2031,6 +2072,10 @@ function juncCheck(lat, lng, hd, kmh) {
   else if (best.d <= 650 && !c.s5) { c.s2 = c.s5 = true; speak('前方五百公尺，' + label); }
 }
 
+// 瀏覽器規定要有點擊才能全螢幕：第一次點畫面時自動進入
+document.addEventListener('click', e => { if (!fsEl() && !e.target.closest('#menuPop,input,select')) enterFull(); }, {once: true, capture: true});
+map.on('load', () => setTimeout(() => map.resize(), 100));
+
 /* ===== 時鐘 ===== */
 function tickClock() {
   const t = new Date().toLocaleTimeString('zh-TW', {hour: '2-digit', minute: '2-digit', hour12: false});
@@ -2244,6 +2289,7 @@ function toggleHudFlip() {
 /* ===== 迷你模式 ===== */
 function togglePanel() {
   const mini = $('panel').classList.toggle('mini');
+  if (document.body.classList.contains('showpanel')) { document.body.classList.remove('showpanel'); return; }
   localStorage.setItem('gps_mini', mini ? '1' : '0');
   setTimeout(() => map.resize(), 50);
 }
