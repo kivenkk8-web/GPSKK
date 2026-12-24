@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover,interactive-widget=resizes-content">
 <meta name="theme-color" content="#0b1120">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -348,6 +348,14 @@
  .layer-pop{right:62px;bottom:10px}
  .hud{left:10px;bottom:10px}
  @media (orientation:landscape) and (max-height:600px){ .recenter-btn{bottom:100px} }
+
+ /* 打字時：只留搜尋列與結果，高度跟著鍵盤上方的可視區域 */
+ #q::-webkit-search-cancel-button{-webkit-appearance:none}
+ .search-box .results{max-height:calc(var(--vvh,100dvh) - 70px)}
+ body.typing .side-btns,body.typing .hud,body.typing .topinfo,body.typing .family-bar,body.typing .menu-pop,body.typing .layer-pop,body.typing .recenter-btn,body.typing .camsign:not(.show){display:none!important}
+ body.typing .search-box{z-index:30;top:6px;width:min(560px,calc(100% - 20px))}
+ body.typing .results .item{padding:7px 12px}
+ body.typing .results small{display:inline;margin-left:8px}
 </style>
 </head>
 <body>
@@ -365,7 +373,7 @@
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
-        <input id="q" placeholder="搜尋地點" autocomplete="off" onkeydown="if(event.key==='Enter'){this.blur();doSearch()}" oninput="onType()" onfocus="onType()">
+        <input id="q" type="search" enterkeyhint="search" placeholder="搜尋地點" autocomplete="off" onkeydown="if(event.key==='Enter'){this.blur();doSearch()}" oninput="onType()" onfocus="onType()">
         <button id="favBtn" onclick="toggleSaved()" style="background:#b45309;padding:0 14px">⭐</button>
         <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
         <button onclick="doSearch()">搜尋</button>
@@ -2075,6 +2083,20 @@ function juncCheck(lat, lng, hd, kmh) {
 // 瀏覽器規定要有點擊才能全螢幕：第一次點畫面時自動進入
 document.addEventListener('click', e => { if (!fsEl() && !e.target.closest('#menuPop,input,select')) enterFull(); }, {once: true, capture: true});
 map.on('load', () => setTimeout(() => map.resize(), 100));
+
+/* ===== 鍵盤：依可視高度調整搜尋結果 ===== */
+function fitKeyboard() {
+  const v = window.visualViewport;
+  document.documentElement.style.setProperty('--vvh', (v ? v.height : window.innerHeight) + 'px');
+  window.scrollTo(0, 0);
+}
+if (window.visualViewport) visualViewport.addEventListener('resize', fitKeyboard);
+window.addEventListener('resize', fitKeyboard);
+fitKeyboard();
+$('q').addEventListener('focus', () => { document.body.classList.add('typing'); fitKeyboard(); });
+$('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElement !== $('q')) document.body.classList.remove('typing'); }, 250));
+// 滑動結果清單時收起鍵盤，就能看到完整內容
+$('results').addEventListener('touchmove', () => $('q').blur(), {passive: true});
 
 /* ===== 時鐘 ===== */
 function tickClock() {
