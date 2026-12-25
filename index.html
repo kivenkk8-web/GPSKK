@@ -2592,5 +2592,60 @@ setInterval(() => {
   warn.textContent = msg; warn.style.display = msg ? 'block' : 'none';
 }, 2000);
 </script>
+<script>
+/* ===== 路線紅綠燈（OpenStreetMap） ===== */
+let lights = [], lightMarks = [], lightNav = null, lightEnd = 0, lightBusy = false, lightRetry = 0;
+const lightInfo = document.createElement('div');
+lightInfo.style.cssText = 'font-size:15px;font-weight:800;margin-top:3px';
+$('tName').after(lightInfo);
+
+function clearLights() { lightMarks.forEach(m => m.remove()); lightMarks = []; }
+
+async function loadLights(route) {
+  lightBusy = true;
+  const c = route.coords, pick = [];
+  const from = route.done, to = from + 20000;   // 每次抓前方 20 公里
+  let last = -Infinity;
+  for (let i = route.seg; i < c.length && route.cum[i] <= to; i++) {
+    if (route.cum[i] - last >= 40 || i === c.length - 1) { pick.push(c[i][1].toFixed(5) + ',' + c[i][0].toFixed(5)); last = route.cum[i]; }
+  }
+  try {
+    const q = '[out:json][timeout:25];node[highway=traffic_signals](around:30,' + pick.join(',') + ');out;';
+    const r = await fetch('https://overpass-api.de/api/interpreter', {method: 'POST', body: new URLSearchParams({data: q})});
+    if (!r.ok) throw new Error(r.status);
+    const found = [];
+    for (const n of (await r.json()).elements) {
+      let best = Infinity, at = 0;
+      for (let i = route.seg; i < c.length && route.cum[i] <= to + 500; i++) {
+        const d = calcDist(n.lat, n.lon, c[i][1], c[i][0]);
+        if (d < best) { best = d; at = route.cum[i]; }
+      }
+      if (best < 40) found.push({lat: n.lat, lng: n.lon, at});
+    }
+    found.sort((a, b) => a.at - b.at);
+    if (nav !== route) return;
+    // 同一路口常有多個號誌點，50 公尺內合併成一個
+    lights = found.filter((x, i) => !i || x.at - found[i - 1].at > 50);
+    lightEnd = to; lightNav = route; clearLights();
+  } catch (e) {
+    lightRetry = Date.now() + 30000;
+  } finally { lightBusy = false; }
+}
+
+setInterval(() => {
+  if (!nav) { clearLights(); lights = []; lightNav = null; lightInfo.textContent = ''; return; }
+  if (lightNav !== nav) { clearLights(); lights = []; lightInfo.textContent = ''; }
+  const end = nav.cum[nav.cum.length - 1];
+  if (!lightBusy && Date.now() > lightRetry && (lightNav !== nav || (nav.done > lightEnd - 3000 && lightEnd < end))) loadLights(nav);
+  if (lightNav !== nav) return;
+  const ahead = lights.filter(x => x.at > nav.done + 5);
+  clearLights();
+  lightMarks = ahead.slice(0, 15).map(x => {
+    const el = document.createElement('div'); el.textContent = '🚦'; el.style.fontSize = '24px';
+    return new maplibregl.Marker({element: el}).setLngLat([x.lng, x.lat]).addTo(map);
+  });
+  lightInfo.textContent = ahead.length ? '🚦 ' + fmtDist(ahead[0].at - nav.done) + '（前方 ' + ahead.length + ' 個）' : '';
+}, 2000);
+</script>
 </body>
 </html>
