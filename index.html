@@ -454,6 +454,18 @@
  }
  @media (orientation:portrait) and (min-width:700px){ body.navmode .nextlist{top:140px} body.navmode .jv{top:140px} }
  @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
+ /* ===== 專業導航版 ===== */
+ body.navmode .turn{background:linear-gradient(160deg,#0f7a45,#075c33)!important;border:2px solid rgba(255,255,255,.85)!important;color:#fff}
+ body.navmode .turn.near{background:linear-gradient(160deg,#f59e0b,#d97706)!important;border-color:#fff!important;color:#111}
+ body.navmode .turn.near .tdist small{color:#111}
+ body.navmode .turn.near .tarrow{background:#111;border-radius:12px}
+ .tdist,.nb b,.hud b,#clock{font-variant-numeric:tabular-nums}
+ .navbar button{margin-left:4px;padding:8px}
+ .btn-main,.navcard button{border-radius:12px;min-height:44px}
+ #toast{position:fixed;left:50%;transform:translateX(-50%);top:calc(12px + env(safe-area-inset-top));z-index:200;width:min(420px,92%);display:none;padding:14px 18px;border-radius:14px;background:#111c31;border:2px solid #60a5fa;color:#fff;font-weight:700;text-align:center;white-space:pre-line;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+ #gpsWarn{position:absolute;left:50%;transform:translateX(-50%);top:45%;z-index:13;display:none;padding:8px 16px;border-radius:99px;background:#b91c1c;color:#fff;font-weight:800;white-space:nowrap}
+ .quick{display:flex;gap:8px;padding:10px}
+ .quick button{flex:1;min-height:48px;border:0;border-radius:12px;background:#1d4ed8;color:#fff;font-size:15px;font-weight:700}
 </style>
 </head>
 <body>
@@ -508,6 +520,7 @@
         <div class="nb"><b id="nbMin">--</b><small>剩餘分鐘</small></div>
         <div class="nb"><b id="nbKm">--</b><small>剩餘公里</small></div>
         <div class="nb now"><b id="nbNow">--:--</b><small>現在</small></div>
+        <button id="nbView" onclick="overview()" aria-label="路線全覽">全覽</button>
         <button id="nbMute" onclick="toggleMute()" aria-label="語音開關"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9 6 6M22 9l-6 6"/></svg></button>
         <button class="end" onclick="stopNav()">結束</button>
       </div>
@@ -1718,7 +1731,7 @@ function handleGpsFrame(c) {
       const s = nav.steps[nav.next];
       const d = Math.max(0, s.at - nav.done);
       if (s.maneuver.type === 'arrive' && d < 30 && off < 50) {
-        speakNav(['n_arrive'], '已抵達目的地'); alert('已抵達：' + dest.name); stopNav(); return;
+        speakNav(['n_arrive'], '已抵達目的地'); arrived(); return;
       }
       if (!nav.f500 && d <= 550 && d > 320) {
         nav.f500 = true; speakNav(['n_ahead', 'n_d500', ...stepKeys(s)], '前方約五百公尺，' + stepText(s));
@@ -2332,7 +2345,7 @@ function applyTraffic() {
   map.addLayer({id: 'traffic', type: 'raster', source: 'traffic', paint: {'raster-opacity': 0.9}});
 }
 function setTraffic(on) {
-  if (on && !trafficKey()) { alert('請先在下方貼上 TomTom API Key（developer.tomtom.com 免費申請）'); $('trafficChk').checked = false; return; }
+  if (on && !trafficKey()) { alert('請先在下方貼上 TomTom API Key（my.tomtom.com 免費申請）'); $('trafficChk').checked = false; return; }
   localStorage.setItem('gps_traffic', on ? '1' : '0'); applyTraffic();
 }
 function saveTrafficKey(v) {
@@ -2508,6 +2521,76 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && (w
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   navigator.serviceWorker.register('sw.js').catch(() => {});
 }
+</script>
+<div id="toast" role="alert"></div>
+<script>
+/* ===== 專業導航版功能 ===== */
+let toastTimer, lastFix = Date.now(), tripStart = 0, tripDist = 0;
+function toast(msg, ms = 6000) {
+  const t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.style.display = 'none', ms);
+  t.onclick = () => t.style.display = 'none';
+}
+window.alert = m => toast(String(m), 9000);   // 行車中不再跳出需要按掉的視窗
+
+function overview() {
+  if (!nav) return;
+  setFollow(false);
+  const b = new maplibregl.LngLatBounds();
+  [nav.pt, ...nav.coords.slice(nav.seg)].forEach(p => b.extend(p));
+  map.setPadding({top: 0, bottom: 0, left: 0, right: 0});
+  map.fitBounds(b, {padding: {top: 130, bottom: 190, left: 50, right: 70}, pitch: 0, bearing: 0, duration: 900});
+}
+
+function arrived() {
+  const name = dest.name, min = Math.max(1, Math.round((Date.now() - tripStart) / 60000));
+  const km = (tripDist / 1000).toFixed(1);
+  stopNav();
+  toast('🏁 已抵達 ' + name + '\n行駛約 ' + km + ' 公里・' + min + ' 分鐘', 12000);
+}
+
+const baseStart = startNav;
+startNav = async function () {
+  await baseStart();
+  if (nav) { tripStart = lastFix = Date.now(); tripDist = nav.dist; }
+};
+
+/* 回家／公司 一鍵導航 */
+const PLACES = {home: '🏠 回家', work: '🏢 公司'};
+const getPlace = k => loadList('gps_' + k)[0];
+const baseSaved = showSaved;
+showSaved = function () {
+  baseSaved();
+  const row = document.createElement('div'); row.className = 'quick';
+  for (const [k, label] of Object.entries(PLACES)) {
+    const b = document.createElement('button'), p = getPlace(k);
+    b.textContent = p ? label : label + '（未設定）';
+    b.onclick = () => p ? gotoPlace(p.lat, p.lng, p.name, p.addr) : toast('先搜尋地點，再按「設為' + label.slice(3) + '」');
+    row.append(b);
+  }
+  $('results').prepend(row);
+};
+const baseCard = showDestCard;
+showDestCard = function (name, lat, lng, addr = '') {
+  baseCard(name, lat, lng, addr);
+  const acts = $('navCard').querySelector('.acts');
+  for (const [k, label] of Object.entries(PLACES)) {
+    const b = document.createElement('button'); b.className = 'alt'; b.textContent = '設為' + label.slice(3);
+    b.onclick = () => { storeList('gps_' + k, [{name, lat, lng, addr}]); toast('已設定：' + label); };
+    acts.append(b);
+  }
+};
+
+/* GPS 訊號提示 */
+const warn = document.createElement('div'); warn.id = 'gpsWarn';
+document.querySelector('.map-wrap').append(warn);
+let lastAcc = 0;
+const baseFrame = handleGpsFrame;
+handleGpsFrame = function (c) { lastFix = Date.now(); lastAcc = c.accuracy; baseFrame(c); };
+setInterval(() => {
+  const msg = !nav ? '' : Date.now() - lastFix > 12000 ? 'GPS 訊號中斷' : lastAcc > 60 ? 'GPS 訊號弱' : '';
+  warn.textContent = msg; warn.style.display = msg ? 'block' : 'none';
+}, 2000);
 </script>
 </body>
 </html>
