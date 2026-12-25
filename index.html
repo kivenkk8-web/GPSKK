@@ -777,6 +777,7 @@ let searchPin = null;
 
 // 台灣常見別名地標（解決 OSM 僅收錄正式名稱導致俗稱搜不到的問題）
 const BUILTIN_PLACES = [
+  {name: '淚牛滿麵（蘆洲）', keys: ['淚牛滿麵', '淚牛'], addr: '新北市蘆洲區長安街73巷2號', lat: 25.07981, lng: 121.46237},
   {name: '新明夜市（中壢觀光夜市）', keys: ['新明夜市', '中壢夜市', '中壢觀光夜市'], addr: '桃園市中壢區新明路', lat: 24.95986, lng: 121.21562},
   {name: '桃園觀光夜市', keys: ['桃園夜市', '桃園觀光夜市'], addr: '桃園市桃園區北埔路', lat: 24.99912, lng: 121.30754},
   {name: '中原夜市', keys: ['中原夜市'], addr: '桃園市中壢區實踐路', lat: 24.95645, lng: 121.24152},
@@ -2256,6 +2257,21 @@ function refreshMapSize() {
 if (window.ResizeObserver) new ResizeObserver(refreshMapSize).observe(document.querySelector('.map-wrap'));
 window.addEventListener('pageshow', refreshMapSize);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshMapSize(); tickClock(); } });
+
+/* ===== 長按地圖選目的地（搜尋不到的店家也能導航） ===== */
+let pressTimer = null, pickedAt = 0;
+function pickPoint(ll) {
+  if (nav || Date.now() - pickedAt < 1500) return;
+  pickedAt = Date.now();
+  gotoPlace(ll.lat, ll.lng, `地圖選點 (${ll.lat.toFixed(5)}, ${ll.lng.toFixed(5)})`);
+}
+const cancelPress = () => clearTimeout(pressTimer);
+map.on('touchstart', e => {
+  cancelPress();
+  if (e.originalEvent.touches.length === 1) pressTimer = setTimeout(() => pickPoint(e.lngLat), 700);
+});
+for (const ev of ['touchend', 'touchcancel', 'movestart']) map.on(ev, cancelPress);
+map.on('contextmenu', e => pickPoint(e.lngLat));
 
 /* ===== 時鐘 ===== */
 function tickClock() {
