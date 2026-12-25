@@ -203,7 +203,7 @@
    body.navmode .roadpill{order:-1;flex:1 1 100%}
    body.navmode .navbar{width:100%;justify-content:space-between}
    body.navmode .nb{padding:0 6px}
-   body.navmode .hud{bottom:120px!important}
+   body.navmode .hud{bottom:132px!important}
    body.navmode .cambar{right:10px!important;bottom:170px!important}
    body.navmode .side-btns{bottom:130px}
    body.navmode .exitbar{top:90px}
@@ -383,26 +383,87 @@
    body.navmode .turn{max-width:calc(100% - 20px)}
    body.navmode .jv{top:96px;width:60%;height:200px}
  }
+
+ /* ===== 深色玻璃視覺 ===== */
+ :root{--glass:rgba(13,20,36,.86);--line:rgba(255,255,255,.13);--shadow:0 8px 28px rgba(0,0,0,.38)}
+ .search-box .sr,.topinfo>*,.round-btn,.menu-pop,.fam-pop,.layer-pop,.hud,.navcard,.results,.chip,body.navmode .turn,.navbar,.roadpill{
+   background:var(--glass)!important;border:1px solid var(--line)!important;box-shadow:var(--shadow);
+   -webkit-backdrop-filter:blur(14px) saturate(1.5);backdrop-filter:blur(14px) saturate(1.5)}
+ .round-btn.active{background:linear-gradient(145deg,#4f9bff,#2563eb)!important;border-color:#93c5fd!important}
+ .hud.over{background:rgba(153,27,27,.92)!important;border-color:#fca5a5!important}
+ .topinfo>.dot{width:10px;height:10px;padding:0;border-radius:50%;background:#64748b!important;border:0!important}
+ .topinfo>.dot.on{background:#22c55e!important}
+ .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+ button{cursor:pointer;touch-action:manipulation;transition:transform .12s ease,filter .12s ease}
+ button:active{transform:scale(.94)}
+ button:focus-visible{outline:2px solid #93c5fd;outline-offset:2px}
+ @media (hover:hover){ button:hover{filter:brightness(1.18)} }
+ .search-box .sr .ib{display:flex;align-items:center;justify-content:center;padding:0;width:38px;background:#334155;flex:none}
+ .search-box .sr .ib.fav{background:#b45309}
+ .search-box .sr .ib.rec{background:#dc2626;animation:pulse 1s infinite}
+ .search-box .ic{width:19px;height:19px}
+ .round-btn{position:relative;flex:none}
+ #famCount{position:absolute;top:-3px;right:-3px;min-width:18px;height:18px;border-radius:9px;background:#22c55e;color:#052e16;font-size:11px;line-height:18px}
+ #famCount:empty{display:none}
+ .menu-pop button{display:flex;flex-direction:column;align-items:center;gap:5px;background:rgba(255,255,255,.06);border-color:var(--line);font-size:12px}
+ .menu-pop.show,.fam-pop.show,.layer-pop.show,.navcard.show,.results.show,body.navmode .turn,body.navmode .jv.show{animation:rise .2s ease-out}
+ @keyframes rise{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+ .fam-pop{position:absolute;right:62px;bottom:10px;z-index:12;display:none;width:min(310px,calc(100% - 74px));max-height:calc(100% - 20px);overflow-y:auto;border-radius:18px;padding:8px}
+ .fam-pop.show{display:block}
+ .fam-hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;padding:2px 6px 6px}
+ .fam-hd button{background:none;border:0;color:var(--sub);font-size:16px;width:32px;height:32px}
+ .fam-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:rgba(255,255,255,.05);border:0;border-radius:12px;color:var(--text);padding:8px;margin-top:6px}
+ .fam-row .av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:800;flex:none;opacity:.55}
+ .fam-row.on .av{opacity:1;box-shadow:0 0 0 2px #0d1424,0 0 0 4px #22c55e}
+ .fam-row .tx{min-width:0}.fam-row b{display:block;font-size:14px}.fam-row small{display:block;font-size:11px;color:var(--sub);margin-top:2px}
+ .fam-empty{font-size:12px;color:var(--sub);padding:8px 6px;line-height:1.6}
+
+ /* 導航資訊層級：轉彎 > 抵達 > 其他 */
+ body.navmode .turn{border-radius:20px}
+ body.navmode .turn.near{background:rgba(29,78,216,.93)!important;border-color:#93c5fd!important}
+ .navbar{position:relative;overflow:hidden;border-radius:20px}
+ .prog{position:absolute;left:0;right:0;top:0;height:4px;background:rgba(255,255,255,.1)}
+ .prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,#38bdf8,#22c55e);transition:width .5s linear}
+ .nb.main b{font-size:26px;color:#4ade80}
+ .nb.now b{font-size:15px;color:#cbd5e1}
+ .nb{border-right-color:var(--line)}
+ .navbar button{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+ #nbMute .off,#nbMute.off .on{display:none}
+ #nbMute.off .off{display:block}
+ @media (max-width:760px){ .nb.now{display:none} }
+
+ /* 平板與電腦 */
+ @media (min-width:700px) and (min-height:601px){
+   .search-box{top:16px;left:16px;width:420px}
+   .topinfo{top:16px;right:16px}
+   .side-btns{right:16px;bottom:16px;gap:10px}
+   .round-btn{width:52px!important;height:52px!important}
+   .menu-pop,.fam-pop,.layer-pop{right:80px;bottom:16px}
+   .menu-pop{grid-template-columns:repeat(3,100px)}
+   .family-bar{top:76px;left:16px}
+   .hud{left:16px;bottom:16px}
+   body.navmode .turn{top:16px;left:16px;padding:14px 22px 14px 16px}
+   body.navmode .tarrow{width:64px;height:64px}
+   body.navmode .tdist{font-size:44px}
+   body.navmode .tname{font-size:22px}
+   body.navmode .nextlist{top:16px;right:16px;width:280px}
+   body.navmode .nxt .nm{font-size:19px}
+   body.navmode .nxt .ds{font-size:16px}
+   body.navmode .jv{top:16px;right:16px;width:360px;max-width:40%;height:280px}
+ }
+ @media (orientation:portrait) and (min-width:700px){ body.navmode .nextlist{top:140px} body.navmode .jv{top:140px} }
+ @media (prefers-reduced-motion:reduce){ *{animation:none!important;transition:none!important} }
 </style>
 </head>
 <body>
 <div class="app">
-  <div class="topbar">
-    <div class="title"><span class="dot" id="liveDot"></span> 家庭 3D 定位 </div>
-    <div style="display:flex;gap:5px;overflow-x:auto">
-      <button class="btn-sm" id="btnBt" onclick="openBt()">📶 藍牙</button>
-      <button class="btn-sm" onclick="openVoice()">🎙 語音</button>
-      <button class="btn-sm" onclick="exportCSV()">CSV</button>
-      <button class="btn-sm" onclick="clearCloud()">清除</button>
-    </div>
-  </div>
-
   <div class="map-wrap">
     <div class="search-box">
       <div class="sr">
         <input id="q" type="search" enterkeyhint="search" placeholder="搜尋地點" autocomplete="off" onkeydown="if(event.key==='Enter'){this.blur();doSearch()}" oninput="onType()" onfocus="onType()">
-        <button id="favBtn" onclick="toggleSaved()" style="background:#b45309;padding:0 14px">⭐</button>
-        <button id="micBtn" onclick="voiceSearch()" style="background:#334155">🎤</button>
+        <button id="favBtn" onclick="toggleSaved()" class="ib fav" aria-label="我的最愛"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2-5.6-3-5.6 3 1.1-6.2L3 9.6l6.2-.9z"/></svg></button>
+        <button id="micBtn" onclick="voiceSearch()" class="ib" aria-label="語音搜尋"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
         <button onclick="doSearch()">搜尋</button>
       </div>
       <div class="results" id="results"></div>
@@ -428,7 +489,7 @@
     </div>
     <div class="hud" id="hud"><div class="lim" id="hudLim"></div><b id="hudSpd">0</b><small>km/h</small><div class="hudroad" id="hudRoad"></div><div class="hudeta" id="hudEta"></div></div>
     <div class="camsign" id="camBar"></div>
-    <div class="topinfo"><span id="clock" style="color:#38bdf8"></span><div class="wx" id="wx" onclick="updateWeather(true)"></div></div>
+    <div class="topinfo"><span class="dot" id="liveDot"></span><span id="clock" style="color:#38bdf8"></span><div class="wx" id="wx" onclick="updateWeather(true)"></div></div>
     <div class="exitbar" id="exitBar"></div>
 
     <button class="recenter-btn" id="recenterBtn" onclick="resumeNavFollow()">🧭 恢復導航</button>
@@ -442,30 +503,36 @@
     </div>
     <div class="botrow" id="botRow">
       <div class="navbar">
-        <div class="nb"><b id="nbNow">--:--</b><small>現在</small></div>
-        <div class="nb"><b id="nbEta">--:--</b><small>抵達</small></div>
-        <div class="nb"><b id="nbMin">--</b><small>分鐘</small></div>
-        <div class="nb"><b id="nbKm">--</b><small>公里</small></div>
-        <button id="nbMute" onclick="toggleMute()">🔊</button>
+        <div class="prog"><i id="navProg"></i></div>
+        <div class="nb main"><b id="nbEta">--:--</b><small>預估抵達</small></div>
+        <div class="nb"><b id="nbMin">--</b><small>剩餘分鐘</small></div>
+        <div class="nb"><b id="nbKm">--</b><small>剩餘公里</small></div>
+        <div class="nb now"><b id="nbNow">--:--</b><small>現在</small></div>
+        <button id="nbMute" onclick="toggleMute()" aria-label="語音開關"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="on" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="m16 9 6 6M22 9l-6 6"/></svg></button>
         <button class="end" onclick="stopNav()">結束</button>
       </div>
       <div class="roadpill" id="roadPill"></div>
     </div>
+    <div class="fam-pop" id="famPop">
+      <div class="fam-hd">家人位置<button onclick="toggleFamily()" aria-label="關閉">✕</button></div>
+      <div id="famList"></div>
+    </div>
     <div class="menu-pop" id="menuPop" onclick="this.classList.remove('show')">
-      <button onclick="toggleFull()">⛶ 全螢幕</button>
-      <button id="btnNight" onclick="toggleNight()">🌙 夜間</button>
-      <button id="btnHud" onclick="toggleHudFlip()">H 抬頭顯示</button>
-      <button id="btnBt" onclick="openBt()">📶 藍牙</button>
-      <button onclick="openVoice()">🎙 語音</button>
-      <button onclick="document.body.classList.toggle('showpanel');$('panel').classList.remove('mini')">📊 資料面板</button>
-      <button onclick="exportCSV()">📄 匯出CSV</button>
-      <button onclick="clearCloud()">🗑 清除軌跡</button>
+      <button onclick="toggleFull()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><span>全螢幕</span></button>
+      <button id="btnNight" onclick="toggleNight()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><span>夜間</span></button>
+      <button id="btnHud" onclick="toggleHudFlip()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M7 8l5-4 5 4M7 16l5 4 5-4"/></svg><span>抬頭顯示</span></button>
+      <button id="btnBt" onclick="openBt()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10-5 4V3l5 4L7 17"/></svg><span>藍牙</span></button>
+      <button onclick="openVoice()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>語音</span></button>
+      <button onclick="document.body.classList.toggle('showpanel');$('panel').classList.remove('mini')"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg><span>資料面板</span></button>
+      <button onclick="exportCSV()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16"/></svg><span>匯出 CSV</span></button>
+      <button onclick="clearCloud()"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg><span>清除軌跡</span></button>
     </div>
     <div class="side-btns">
-      <button class="round-btn" onclick="$('layerPop').classList.remove('show');$('menuPop').classList.toggle('show')" title="選單">☰</button>
-      <button class="round-btn" id="btnLayer" onclick="$('menuPop').classList.remove('show');$('layerPop').classList.toggle('show')">🗺</button>
+      <button class="round-btn" onclick="$('layerPop').classList.remove('show');$('famPop').classList.remove('show');$('menuPop').classList.toggle('show')" title="選單" aria-label="選單"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <button class="round-btn" id="btnFamily" onclick="toggleFamily()" title="家人" aria-label="家人"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20c0-4 2.7-6 6-6s6 2 6 6"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14c3 0 5 2 5 5"/></svg><b id="famCount"></b></button>
+      <button class="round-btn" id="btnLayer" onclick="$('menuPop').classList.remove('show');$('famPop').classList.remove('show');$('layerPop').classList.toggle('show')" title="圖層" aria-label="圖層"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5"/></svg></button>
       <button class="round-btn" id="btn3d" onclick="toggle3D()">3D</button>
-      <button class="round-btn" id="btnFollow" onclick="toggleFollow()">🎯</button>
+      <button class="round-btn" id="btnFollow" onclick="toggleFollow()" title="跟隨我的位置" aria-label="跟隨我的位置"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
     </div>
   </div>
 
@@ -817,8 +884,8 @@ function voiceSearch() {
   const r = new SR();
   r.lang = 'zh-TW'; r.interimResults = false; r.maxAlternatives = 1;
   const b = $('micBtn');
-  b.textContent = '🎙…'; b.style.background = '#dc2626';
-  const done = () => { b.textContent = '🎤'; b.style.background = '#334155'; };
+  b.classList.add('rec');
+  const done = () => b.classList.remove('rec');
   r.onresult = e => {
     const t = e.results[0][0].transcript.replace(/[。，,.！!？?]/g, '').trim();
     $('q').value = t;
@@ -1354,7 +1421,7 @@ async function startNav() {
     keepAwake();
     $('panel').classList.add('mini');
     document.body.classList.add('navmode');
-    $('nbMute').textContent = localStorage.getItem('gps_voice_on') === '0' ? '🔇' : '🔊';
+    $('nbMute').classList.toggle('off', localStorage.getItem('gps_voice_on') === '0');
     setTimeout(() => map.resize(), 100);
     updateCar(o.lat, o.lng, null, true);
     const startOpt = {
@@ -1517,6 +1584,9 @@ function renderNav(d) {
   $('nbKm').textContent = (rem / 1000).toFixed(1);
   const cur = nav.steps[Math.max(0, nav.next - 1)];
   $('roadPill').textContent = (cur && cur.name) || '';
+  const total = nav.cum ? nav.cum[nav.cum.length - 1] : 0;
+  $('navProg').style.width = (total ? Math.min(100, nav.done / total * 100) : 0) + '%';
+  $('turn').classList.toggle('near', d <= 80);
   renderNextList(d);
   showJunction(s, d);
 }
@@ -1524,7 +1594,7 @@ function renderNav(d) {
 function toggleMute() {
   const off = localStorage.getItem('gps_voice_on') !== '0';
   localStorage.setItem('gps_voice_on', off ? '0' : '1');
-  $('nbMute').textContent = off ? '🔇' : '🔊';
+  $('nbMute').classList.toggle('off', off);
   if (off) { navSpeakToken++; if ('speechSynthesis' in window) speechSynthesis.cancel(); player.pause(); }
 }
 
@@ -1979,7 +2049,6 @@ async function syncFamily() {
     }
     const trailList = names.map(n => trailCache[n] || []);
 
-    const bar = $('familyBar'); bar.innerHTML = '';
     const me = $('name').value.trim();
     trailFeatures = [];
 
@@ -2001,15 +2070,59 @@ async function syncFamily() {
       const pts = trailList[idx].map(p => [p[1], p[0]]);
       if (pts.length > 1) trailFeatures.push({type: 'Feature', properties: {color: col}, geometry: {type: 'LineString', coordinates: pts}});
 
-      const chip = document.createElement('div');
-      chip.className = 'chip';
-      chip.innerHTML = `<span style="color:${col}">●</span><b>${name}</b> ${isOnline ? '在線' : '離線'}`;
-      chip.onclick = () => { setFollow(false); map.flyTo({center: [info.lng, info.lat], zoom: 17, pitch: is3D ? 60 : 0}); };
-      bar.appendChild(chip);
     });
+    renderFamily(latest);
     pushTrails();
     firstSync = false;
   } catch (e) {}
+}
+
+/* ===== 家人狀態：在線、更新時間、定位精度、速度、距離 ===== */
+let famData = {};
+function agoText(ts) {
+  const sec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (sec < 60) return sec + ' 秒前';
+  if (sec < 3600) return Math.floor(sec / 60) + ' 分鐘前';
+  if (sec < 86400) return Math.floor(sec / 3600) + ' 小時前';
+  return Math.floor(sec / 86400) + ' 天前';
+}
+function renderFamily(latest) {
+  famData = latest || {};
+  const me = $('name').value.trim(), list = $('famList'), bar = $('familyBar');
+  list.textContent = ''; bar.textContent = '';
+  let online = 0;
+  for (const [raw, info] of Object.entries(famData)) {
+    let name = raw; try { name = decodeURIComponent(raw); } catch (e) {}
+    const on = Date.now() - info.ts < 90000, col = colorOf(name);
+    if (on) online++;
+    const go = () => { setFollow(false); closePops(); map.flyTo({center: [info.lng, info.lat], zoom: 17, pitch: is3D ? 60 : 0}); };
+    const el = (tag, cls, text) => { const x = document.createElement(tag); x.className = cls; if (text != null) x.textContent = text; return x; };
+    const row = el('button', 'fam-row' + (on ? ' on' : ''));
+    const av = el('span', 'av', name.slice(0, 1)); av.style.background = col;
+    const tx = el('span', 'tx');
+    tx.append(el('b', '', name + (name === me ? '（我）' : '')));
+    tx.append(el('small', '', [on ? '在線' : '離線', agoText(info.ts) + '更新', info.accuracy != null ? '精度 ±' + Math.round(info.accuracy) + ' m' : ''].filter(Boolean).join('・')));
+    const extra = [];
+    if (on && info.speed != null) extra.push(Math.round(info.speed * 3.6) + ' km/h');
+    if (lastPos && name !== me) extra.push('距離 ' + fmtDist(calcDist(lastPos.lat, lastPos.lng, info.lat, info.lng)));
+    if (extra.length) tx.append(el('small', '', extra.join('・')));
+    row.append(av, tx); row.onclick = go; list.append(row);
+    const chip = el('div', 'chip');
+    const dot = el('span', '', '●'); dot.style.color = col;
+    chip.append(dot, el('b', '', name), el('span', '', on ? '在線' : agoText(info.ts)));
+    chip.onclick = go; bar.append(chip);
+  }
+  if (!list.children.length) {
+    const e = document.createElement('div'); e.className = 'fam-empty';
+    e.textContent = CLOUD_READY() ? '還沒有家人的位置資料' : '尚未設定雲端：請在程式開頭填入 FIREBASE_URL';
+    list.append(e);
+  }
+  $('famCount').textContent = online || '';
+}
+function toggleFamily() {
+  const show = !$('famPop').classList.contains('show');
+  closePops();
+  if (show) { renderFamily(famData); $('famPop').classList.add('show'); syncFamily(); }
 }
 
 async function clearCloud() {
@@ -2018,7 +2131,7 @@ async function clearCloud() {
   Object.values(markers).forEach(m => m.remove());
   for (const k in markers) delete markers[k];
   trailFeatures = []; pushTrails();
-  $('familyBar').innerHTML = '';
+  trailCache = {}; renderFamily({});
 }
 
 function exportCSV() {
@@ -2124,15 +2237,25 @@ $('q').addEventListener('blur', () => setTimeout(() => { if (document.activeElem
 $('results').addEventListener('touchmove', () => $('q').blur(), {passive: true});
 
 /* ===== 選單自動收起 ===== */
-function closePops() { $('menuPop').classList.remove('show'); $('layerPop').classList.remove('show'); }
+function closePops() { for (const id of ['menuPop', 'layerPop', 'famPop']) $(id).classList.remove('show'); }
 document.addEventListener('pointerdown', e => {
-  if (!e.target.closest('#menuPop,#layerPop,.side-btns')) closePops();
+  if (!e.target.closest('#menuPop,#layerPop,#famPop,.side-btns')) closePops();
 }, true);
 let popTimer = null;
 new MutationObserver(() => {
   clearTimeout(popTimer);
   if ($('menuPop').classList.contains('show')) popTimer = setTimeout(() => $('menuPop').classList.remove('show'), 6000);
 }).observe($('menuPop'), {attributes: true, attributeFilter: ['class']});
+
+/* ===== 地圖尺寸／視窗切換 ===== */
+let resizeRaf = 0;
+function refreshMapSize() {
+  cancelAnimationFrame(resizeRaf);
+  resizeRaf = requestAnimationFrame(() => map.resize());
+}
+if (window.ResizeObserver) new ResizeObserver(refreshMapSize).observe(document.querySelector('.map-wrap'));
+window.addEventListener('pageshow', refreshMapSize);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { refreshMapSize(); tickClock(); } });
 
 /* ===== 時鐘 ===== */
 function tickClock() {
