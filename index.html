@@ -2666,5 +2666,29 @@ setInterval(() => {
   });
 }, 3000);
 </script>
+<script>
+/* ===== 加強地點搜尋：TomTom + SOGO 別名 ===== */
+async function searchTomTom(q, lat, lng) {
+  if (!trafficKey()) return [];
+  try {
+    let url = 'https://api.tomtom.com/search/2/search/' + encodeURIComponent(q) + '.json?countrySet=TW&language=zh-TW&limit=8&key=' + encodeURIComponent(trafficKey());
+    if (lat && lng) url += '&lat=' + lat + '&lon=' + lng;
+    const r = await fetch(url);
+    if (!r.ok) return [];
+    return ((await r.json()).results || []).map(x => ({
+      name: (x.poi && x.poi.name) || x.address.freeformAddress,
+      addr: x.address.freeformAddress || '',
+      lat: x.position.lat, lng: x.position.lon, tag: '🔎 TomTom'
+    }));
+  } catch (e) { return []; }
+}
+const basePhoton = searchPhoton;
+searchPhoton = async function (q, lat, lng) {
+  const words = [q];
+  if (/sogo/i.test(q)) words.push('SOGO');
+  const lists = await Promise.all([searchTomTom(q, lat, lng), ...words.map(w => basePhoton(w, lat, lng))]);
+  return lists.flat();
+};
+</script>
 </body>
 </html>
