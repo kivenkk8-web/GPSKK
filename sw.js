@@ -1,5 +1,5 @@
 // 家庭導航 Service Worker：程式本身與地圖圖磚離線快取
-const VER = 'v1';
+const VER = 'v2';
 const SHELL = 'shell-' + VER, TILES = 'tiles-' + VER;
 const SHELL_FILES = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'cinnamoroll.png',
   'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'];
@@ -28,7 +28,7 @@ self.addEventListener('fetch', e => {
       return hit || net;
     }));
   } else if (url.origin === location.origin || url.hostname === 'unpkg.com') {   // 程式本身：優先網路，失敗用快取
-    e.respondWith(fetch(req).then(r => {
+    e.respondWith(fetch(req, url.origin === location.origin ? {cache: 'no-cache'} : {}).then(r => {
       if (r.ok) { const copy = r.clone(); caches.open(SHELL).then(c => c.put(req, copy)); }
       return r;
     }).catch(() => caches.match(req).then(m => m || caches.match('index.html'))));
