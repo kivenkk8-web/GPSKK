@@ -2708,5 +2708,29 @@ setInterval(() => {
   if (nav && gpsErr && Date.now() - lastFix > 12000) warn.textContent = 'GPS 中斷：' + gpsErr;
 }, 2100);
 </script>
+<script>
+/* ===== 分享、我的最愛 ===== */
+async function shareApp() {
+  const url = location.origin + location.pathname;
+  try {
+    if (navigator.share) await navigator.share({title: '家庭導航', url});
+    else { await navigator.clipboard.writeText(url); toast('網址已複製，可貼到 LINE 分享'); }
+  } catch (e) {
+    if (e.name !== 'AbortError') prompt('請複製這個網址分享：', url);
+  }
+}
+function saveHere() {
+  if (!lastPos) return toast('還沒抓到目前位置');
+  const {lat, lng} = lastPos;
+  const name = prompt('這個地點要叫什麼名字？', '我的地點');
+  if (name && name.trim()) saveFavPlace(name.trim(), lat, lng, lat.toFixed(5) + ', ' + lng.toFixed(5));
+}
+for (const [icon, label, run] of [['📤', '分享', shareApp], ['⭐', '我的最愛', showSaved], ['📌', '存目前位置', saveHere]]) {
+  const b = document.createElement('button'), i = document.createElement('b'), t = document.createElement('span');
+  i.textContent = icon; i.style.fontSize = '20px'; t.textContent = label;
+  b.append(i, t); b.onclick = run;
+  $('menuPop').prepend(b);
+}
+</script>
 </body>
 </html>
