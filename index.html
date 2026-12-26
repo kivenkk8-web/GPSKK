@@ -613,7 +613,7 @@
     <div class="sw"><span>沒錄音時用系統語音代替</span><input type="checkbox" id="ttsOn" onchange="localStorage.setItem('gps_tts_on',this.checked?'1':'0')"></div>
     <div id="slots"></div>
     <div class="hint" style="margin:14px 0 6px"><b>📷 測速照相資料</b>：到 data.gov.tw 搜尋「測速執法設置點」，下載 CSV 後在這裡匯入。資料只存在這支手機。行駛中接近前方測速點時會提醒並顯示速限。</div>
-    <div class="slot"><div class="ops"><input type="file" id="camFile" accept=".csv,text/csv" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 8px">尚未匯入</div><div class="ops"><button class="pri" onclick="testCam()">▶ 測試測速警示</button><button class="pri" onclick="testJunction()">▶ 測試路口放大圖</button></div></div>
+    <div class="slot"><div class="ops"><input type="file" id="camFile" onchange="importCams(this)" style="font-size:12px"><button onclick="clearCams()">清除</button></div><div class="sg" id="camStatus" style="margin:6px 0 8px">尚未匯入</div><div class="ops"><button class="pri" onclick="testCam()">▶ 測試測速警示</button><button class="pri" onclick="testJunction()">▶ 測試路口放大圖</button></div></div>
     <button class="btn-main" style="padding:12px" onclick="closeVoice()">完成</button>
   </div>
 </div>
@@ -2646,6 +2646,25 @@ setInterval(() => {
   });
   lightInfo.textContent = ahead.length ? '🚦 ' + fmtDist(ahead[0].at - nav.done) + '（前方 ' + ahead.length + ' 個）' : '';
 }, 2000);
+</script>
+<script>
+/* ===== 地圖顯示附近測速點 ===== */
+let camMarks = [], camWarned = false;
+setInterval(() => {
+  camMarks.forEach(m => m.remove()); camMarks = [];
+  if (!nav) { camWarned = false; return; }
+  if (!cams.length) {
+    if (!camWarned) toast('⚠️ 尚未載入測速點資料，不會有測速提醒\n請到「圖層」匯入 CSV', 9000);
+    camWarned = true; return;
+  }
+  const [lng, lat] = nav.pt;
+  camMarks = cams.filter(c => calcDist(lat, lng, c.lat, c.lng) < 3000).map(c => {
+    const el = document.createElement('div');
+    el.textContent = '📷' + (c.limit || '');
+    el.style.cssText = 'background:#fff;color:#111;border:2px solid #dc2626;border-radius:99px;padding:1px 6px;font-size:13px;font-weight:800';
+    return new maplibregl.Marker({element: el}).setLngLat([c.lng, c.lat]).addTo(map);
+  });
+}, 3000);
 </script>
 </body>
 </html>
