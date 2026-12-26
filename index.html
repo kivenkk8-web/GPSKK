@@ -2690,5 +2690,23 @@ searchPhoton = async function (q, lat, lng) {
   return lists.flat();
 };
 </script>
+<script>
+/* ===== 車機定位備援 ===== */
+let gpsBusy = false, gpsErr = '';
+setInterval(() => {
+  if (!nav || gpsBusy || Date.now() - lastFix < 5000) return;
+  gpsBusy = true;
+  navigator.geolocation.getCurrentPosition(
+    pos => { gpsBusy = false; gpsErr = ''; handleGpsFrame(pos.coords); },
+    e => {
+      gpsBusy = false;
+      gpsErr = e.code === 1 ? '定位權限被拒絕' : e.code === 2 ? '瀏覽器抓不到位置' : '定位逾時';
+    },
+    {enableHighAccuracy: true, maximumAge: 0, timeout: 10000});
+}, 3000);
+setInterval(() => {
+  if (nav && gpsErr && Date.now() - lastFix > 12000) warn.textContent = 'GPS 中斷：' + gpsErr;
+}, 2100);
+</script>
 </body>
 </html>
