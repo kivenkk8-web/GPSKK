@@ -2732,5 +2732,26 @@ for (const [icon, label, run] of [['📤', '分享', shareApp], ['⭐', '我的�
   $('menuPop').prepend(b);
 }
 </script>
+<script>
+/* ===== 神盾式提醒：超速嗶聲 + 300 公尺二次提醒 ===== */
+let beepCtx = null, secondWarn = 0;
+addEventListener('pointerdown', () => {
+  try { beepCtx = beepCtx || new AudioContext(); beepCtx.resume(); } catch (e) {}
+});
+function beep(at) {
+  const o = beepCtx.createOscillator(), g = beepCtx.createGain(), t = beepCtx.currentTime + at;
+  o.frequency.value = 1400; g.gain.value = 0.3;
+  o.connect(g).connect(beepCtx.destination); o.start(t); o.stop(t + 0.15);
+}
+const baseSign = showCamSign;
+showCamSign = function (dist, limit, over) {
+  baseSign(dist, limit, over);
+  if (over && beepCtx) { beep(0); beep(0.3); }
+  if (dist <= 300 && dist > 150 && Date.now() - secondWarn > 30000) {
+    secondWarn = Date.now();
+    speakNav(['cam'], over ? '您已超速，請減速' : '注意，前方三百公尺測速照相');
+  }
+};
+</script>
 </body>
 </html>
